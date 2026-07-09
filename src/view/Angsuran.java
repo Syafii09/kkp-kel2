@@ -32,6 +32,7 @@ public class Angsuran extends javax.swing.JPanel {
     private final Map<String, Integer> idPinjamanByPilihan = new HashMap<>();
     private final Map<String, String> namaAnggotaByPilihan = new HashMap<>();
     private boolean sedangFilterPinjaman = false;
+    private final List<Object[]> riwayatAngsuranCache = new ArrayList<>();
 
     /**
      * Creates new form Angsuran
@@ -42,6 +43,7 @@ public class Angsuran extends javax.swing.JPanel {
         cbbnopinjaman.setEditable(true);
         muatComboPinjaman();
         aktifkanSearchComboPinjaman();
+        aktifkanSearchTabel();
         btnresetang.addActionListener(e -> resetFormAngsuran());
         resetFormAngsuran();
         addHierarchyListener(evt -> {
@@ -84,6 +86,8 @@ public class Angsuran extends javax.swing.JPanel {
         jPanel3 = new javax.swing.JPanel();
         jLabel9 = new javax.swing.JLabel();
         lblsisasimpanan = new javax.swing.JLabel();
+        jLabel10 = new javax.swing.JLabel();
+        TfSearchangsuran = new javax.swing.JTextField();
 
         setPreferredSize(new java.awt.Dimension(730, 331));
 
@@ -126,7 +130,7 @@ public class Angsuran extends javax.swing.JPanel {
             }
         });
 
-        btnsimpanang.setBackground(new java.awt.Color(0, 51, 204));
+        btnsimpanang.setBackground(javax.swing.UIManager.getDefaults().getColor("List.selectionBackground"));
         btnsimpanang.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnsimpanang.setForeground(new java.awt.Color(255, 255, 255));
         btnsimpanang.setIcon(new javax.swing.ImageIcon(getClass().getResource("/resources/icons/diskette.png"))); // NOI18N
@@ -137,7 +141,7 @@ public class Angsuran extends javax.swing.JPanel {
             }
         });
 
-        btnresetang.setBackground(new java.awt.Color(153, 0, 0));
+        btnresetang.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
         btnresetang.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnresetang.setForeground(new java.awt.Color(255, 255, 255));
         btnresetang.setIcon(new javax.swing.ImageIcon(getClass().getResource("/resources/icons/undowhite.png"))); // NOI18N
@@ -273,6 +277,15 @@ public class Angsuran extends javax.swing.JPanel {
             .addComponent(lblsisasimpanan, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
 
+        jLabel10.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jLabel10.setText("Cari");
+
+        TfSearchangsuran.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                TfSearchangsuranActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
@@ -280,18 +293,27 @@ public class Angsuran extends javax.swing.JPanel {
             .addGroup(jPanel2Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 454, Short.MAX_VALUE)
-                    .addComponent(jLabel8, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 453, Short.MAX_VALUE)
+                    .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addComponent(jLabel8, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addGap(39, 39, 39)
+                        .addComponent(jLabel10, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(TfSearchangsuran, javax.swing.GroupLayout.PREFERRED_SIZE, 127, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap())
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
-                .addGap(17, 17, 17)
-                .addComponent(jLabel8)
+                .addGap(12, 12, 12)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                    .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(TfSearchangsuran, javax.swing.GroupLayout.DEFAULT_SIZE, 25, Short.MAX_VALUE)
+                        .addComponent(jLabel10, javax.swing.GroupLayout.DEFAULT_SIZE, 25, Short.MAX_VALUE))
+                    .addComponent(jLabel8, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(18, 18, 18)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 212, Short.MAX_VALUE)
                 .addGap(0, 0, 0)
                 .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18))
@@ -334,6 +356,10 @@ public class Angsuran extends javax.swing.JPanel {
     private void tangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tangActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_tangActionPerformed
+
+    private void TfSearchangsuranActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_TfSearchangsuranActionPerformed
+        filterTabelAngsuran();
+    }//GEN-LAST:event_TfSearchangsuranActionPerformed
 
     private void simpanDataAngsuran() {
         Integer idPinjaman = getIdPinjamanTerpilih();
@@ -522,12 +548,11 @@ public class Angsuran extends javax.swing.JPanel {
     }
 
     private void loadRiwayatAngsuran(int idPinjaman) throws SQLException {
-        DefaultTableModel model = (DefaultTableModel) tabelangsuran.getModel();
-        model.setRowCount(0);
+        riwayatAngsuranCache.clear();
 
         int nomor = 1;
         for (AngsuranDAO.AngsuranRow row : angsuranDAO.getRiwayatAngsuran(idPinjaman)) {
-            model.addRow(new Object[]{
+            riwayatAngsuranCache.add(new Object[]{
                 nomor++,
                 row.angsuranKe(),
                 row.tanggalBayar(),
@@ -535,11 +560,52 @@ public class Angsuran extends javax.swing.JPanel {
                 row.status()
             });
         }
+
+        filterTabelAngsuran();
+    }
+
+    private void filterTabelAngsuran() {
+        String keyword = TfSearchangsuran.getText().trim().toLowerCase();
+        DefaultTableModel model = (DefaultTableModel) tabelangsuran.getModel();
+        model.setRowCount(0);
+
+        for (Object[] row : riwayatAngsuranCache) {
+            if (keyword.isEmpty()) {
+                model.addRow(row);
+            } else {
+                for (Object cell : row) {
+                    if (cell != null && cell.toString().toLowerCase().contains(keyword)) {
+                        model.addRow(row);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     private void kosongkanTabelAngsuran() {
+        riwayatAngsuranCache.clear();
         DefaultTableModel model = (DefaultTableModel) tabelangsuran.getModel();
         model.setRowCount(0);
+    }
+
+    private void aktifkanSearchTabel() {
+        TfSearchangsuran.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                filterTabelAngsuran();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                filterTabelAngsuran();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                filterTabelAngsuran();
+            }
+        });
     }
 
     private BigDecimal parseNominal(String value) {
@@ -598,10 +664,12 @@ public class Angsuran extends javax.swing.JPanel {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JTextField TfSearchangsuran;
     private javax.swing.JButton btnresetang;
     private javax.swing.JButton btnsimpanang;
     private javax.swing.JComboBox<String> cbbnopinjaman;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;

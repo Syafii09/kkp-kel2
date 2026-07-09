@@ -5,10 +5,29 @@ import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
+import utils.LogoManager;
 
 public class JasperReportDAO {
+
+    private static String getSimbolMataUang() {
+        try {
+            PengaturanDAO.Data konfigurasi = new PengaturanDAO().getKonfigurasi();
+            return simbolDariMataUang(konfigurasi.mataUang());
+        } catch (SQLException | RuntimeException ex) {
+            return "Rp";
+        }
+    }
+
+    private static String simbolDariMataUang(String mataUang) {
+        return switch (mataUang == null ? "" : mataUang) {
+            case "Dolar Amerika($)" -> "$";
+            case "Ringgit(RM)"      -> "RM";
+            default                 -> "Rp";
+        };
+    }
 
     public Object buatLaporan(InputStream reportStream) throws Exception {
         return buatLaporan(reportStream, new HashMap<>());
@@ -20,7 +39,8 @@ public class JasperReportDAO {
         }
 
         Map<String, Object> parameterReport = new HashMap<>(parameter);
-        parameterReport.putIfAbsent("LOGO_IMAGE", getClass().getResource("/resources/images/Logo_Image.png"));
+        parameterReport.putIfAbsent("LOGO_IMAGE", LogoManager.getUrl(getClass()));
+        parameterReport.putIfAbsent("SIMBOL_MATA_UANG", getSimbolMataUang());
 
         Class<?> compileManagerClass = Class.forName("net.sf.jasperreports.engine.JasperCompileManager");
         Class<?> jasperReportClass = Class.forName("net.sf.jasperreports.engine.JasperReport");

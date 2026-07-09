@@ -15,7 +15,8 @@ public final class PengaturanSistem {
     public static Data muat() {
         try {
             PengaturanDAO.Data data = DAO.getKonfigurasi();
-            return new Data(data.mataUang(), data.persenBunga(), data.simpananWajib());
+            return new Data(data.namaKoperasi(), data.alamat(), data.noTelepon(), data.email(),
+                            data.mataUang(), data.persenBunga(), data.simpananWajib());
         } catch (SQLException | RuntimeException ex) {
             return Data.defaultData();
         }
@@ -23,6 +24,11 @@ public final class PengaturanSistem {
 
     public static void simpan(String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) throws SQLException {
         DAO.simpanKonfigurasi(mataUang, persenBunga, simpananWajib);
+    }
+
+    public static void simpanProfile(String namaKoperasi, String alamat, String noTelepon, String email,
+                                     String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) throws SQLException {
+        DAO.simpanKonfigurasi(namaKoperasi, alamat, noTelepon, email, mataUang, persenBunga, simpananWajib);
     }
 
     public static BigDecimal parseNominal(String value) {
@@ -65,15 +71,18 @@ public final class PengaturanSistem {
         return prefix + " " + format.format(angka);
     }
 
-    public record Data(String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) {
+    public record Data(String namaKoperasi, String alamat, String noTelepon, String email,
+                       String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) {
         public Data {
-            mataUang = mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang;
-            persenBunga = persenBunga == null ? BigDecimal.ZERO : persenBunga;
+            namaKoperasi  = namaKoperasi == null || namaKoperasi.isBlank() ? "Koperasi Raya Abadi Saudara" : namaKoperasi;
+            mataUang      = mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang;
+            persenBunga   = persenBunga == null ? BigDecimal.ZERO : persenBunga;
             simpananWajib = simpananWajib == null ? BigDecimal.ZERO : simpananWajib;
         }
 
         public static Data defaultData() {
-            return new Data("Rupiah(Rp)", BigDecimal.ZERO, BigDecimal.ZERO);
+            return new Data("Koperasi Raya Abadi Saudara", null, null, null,
+                            "Rupiah(Rp)", BigDecimal.ZERO, BigDecimal.ZERO);
         }
     }
 }

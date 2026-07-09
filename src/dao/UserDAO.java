@@ -11,6 +11,8 @@ import java.util.List;
 
 public class UserDAO {
 
+    private final NomorAnggotaDAO nomorAnggotaDAO = new NomorAnggotaDAO();
+
     public LoginResult login(String akun, String password) throws SQLException {
         String sql = """
                 SELECT u.id_user, u.id_anggota, u.nama, g.nama_group, a.status AS status_anggota
@@ -55,6 +57,9 @@ public class UserDAO {
         }
     }
 
+    /**
+     * Sign up jalur BARU — buat anggota baru sekaligus dengan akunnya.
+     */
     public int tambahPengguna(String nama, String email, String password) throws SQLException {
         try (Connection connection = Koneksi.getConnection()) {
             boolean autoCommitLama = connection.getAutoCommit();
@@ -62,7 +67,7 @@ public class UserDAO {
 
             try {
                 int idGroup = getIdGroup(connection, "Pengguna");
-                String noAnggota = generateNoAnggotaBerikutnya(connection);
+                String noAnggota = nomorAnggotaDAO.ambilNoAnggotaBerikutnya(connection);
                 int idAnggota = insertAnggotaSignup(connection, noAnggota, nama);
                 int inserted = insertUserSignup(connection, idGroup, idAnggota, nama, email, password);
                 connection.commit();
@@ -76,6 +81,70 @@ public class UserDAO {
         }
     }
 
+    /**
+     * Sign up jalur TAUT — hubungkan akun baru ke data anggota yang sudah ada.
+     * Verifikasi: noAnggota harus ada, belum punya akun, dan nama cocok (case-insensitive).
+     */
+    public void tambahPenggunaLinkAnggota(String noAnggota, String namaCocok,
+                                           String email, String password) throws SQLException {
+        try (Connection connection = Koneksi.getConnection()) {
+            boolean autoCommitLama = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+
+            try {
+                AnggotaSignupInfo info = verifikasiAnggotaUntukSignup(connection, noAnggota, namaCocok);
+                int idGroup = getIdGroup(connection, "Pengguna");
+                insertUserSignup(connection, idGroup, info.idAnggota(), info.nama(), email, password);
+                connection.commit();
+            } catch (SQLException | RuntimeException ex) {
+                connection.rollback();
+                throw ex;
+            } finally {
+                connection.setAutoCommit(autoCommitLama);
+            }
+        }
+    }
+
+    /**
+     * Verifikasi anggota untuk Sign Up: harus ada, belum punya akun, nama harus cocok.
+     * Lempar SQLException dengan pesan yang jelas jika gagal.
+     */
+    public AnggotaSignupInfo cariAnggotaUntukSignup(String noAnggota, String nama) throws SQLException {
+        try (Connection connection = Koneksi.getConnection()) {
+            return verifikasiAnggotaUntukSignup(connection, noAnggota, nama);
+        }
+    }
+
+    private AnggotaSignupInfo verifikasiAnggotaUntukSignup(Connection connection,
+            String noAnggota, String namaCocok) throws SQLException {
+        String sql = """
+                SELECT a.id_anggota, a.nama, a.status,
+                       (SELECT COUNT(*) FROM users u WHERE u.id_anggota = a.id_anggota) AS jumlah_akun
+                FROM anggota a
+                WHERE a.no_anggota = ?
+                LIMIT 1
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, noAnggota.trim());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("No. Anggota '" + noAnggota + "' tidak ditemukan.");
+                }
+                if (result.getInt("jumlah_akun") > 0) {
+                    throw new SQLException("No. Anggota '" + noAnggota + "' sudah memiliki akun.");
+                }
+                String namaDb = result.getString("nama");
+                if (namaDb == null || !namaDb.trim().equalsIgnoreCase(namaCocok.trim())) {
+                    throw new SQLException("Nama tidak cocok dengan data anggota. Pastikan nama sesuai data yang terdaftar.");
+                }
+                return new AnggotaSignupInfo(result.getInt("id_anggota"), namaDb, result.getString("status"));
+            }
+        }
+    }
+
+    public record AnggotaSignupInfo(int idAnggota, String nama, String status) {}
+
     private int getIdGroup(Connection connection, String namaGroup) throws SQLException {
         String sql = "SELECT id_group FROM groups WHERE nama_group = ? LIMIT 1";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -87,20 +156,6 @@ public class UserDAO {
             }
         }
         throw new SQLException("Group " + namaGroup + " belum tersedia di database.");
-    }
-
-    private String generateNoAnggotaBerikutnya(Connection connection) throws SQLException {
-        String sql = """
-                SELECT COALESCE(MAX(CAST(SUBSTRING(no_anggota, 3) AS UNSIGNED)), 0) + 1 AS nomor
-                FROM anggota
-                WHERE no_anggota REGEXP '^A_[0-9]+$'
-                """;
-
-        try (PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-            int nomor = result.next() ? result.getInt("nomor") : 1;
-            return String.format("A_%03d", nomor);
-        }
     }
 
     private int insertAnggotaSignup(Connection connection, String noAnggota, String nama) throws SQLException {
@@ -229,6 +284,35 @@ public class UserDAO {
         }
     }
 
+    public List<AnggotaUserPilihan> getAnggotaUntukUser(String noAnggotaSaatIni) throws SQLException {
+        String sql = """
+                SELECT a.id_anggota, a.no_anggota, a.nama, a.status
+                FROM anggota a
+                LEFT JOIN users u ON u.id_anggota = a.id_anggota
+                WHERE a.status IN ('Aktif', 'Calon')
+                  AND (u.id_user IS NULL OR a.no_anggota = ?)
+                ORDER BY a.id_anggota ASC
+                """;
+
+        try (Connection connection = Koneksi.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, kosongJadiNull(noAnggotaSaatIni));
+
+            try (ResultSet result = statement.executeQuery()) {
+                List<AnggotaUserPilihan> data = new ArrayList<>();
+                while (result.next()) {
+                    data.add(new AnggotaUserPilihan(
+                            result.getInt("id_anggota"),
+                            result.getString("no_anggota"),
+                            result.getString("nama"),
+                            result.getString("status")
+                    ));
+                }
+                return data;
+            }
+        }
+    }
+
     public void insert(String nama, String email, String password, int idGroup, Integer idAnggota, String jabatan) throws SQLException {
         String sql = """
                 INSERT INTO users (id_group, id_anggota, nama, email, password_hash, status, jabatan)
@@ -324,5 +408,8 @@ public class UserDAO {
 
     public record UserData(int idUser, String nama, String email, String noAnggota, String jabatan,
                            String namaGroup, String status, java.sql.Timestamp createdAt) {
+    }
+
+    public record AnggotaUserPilihan(int idAnggota, String noAnggota, String nama, String status) {
     }
 }

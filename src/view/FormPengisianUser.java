@@ -17,6 +17,7 @@ public class FormPengisianUser extends javax.swing.JFrame {
     private final UserDAO userDAO = new UserDAO();
     private boolean modeEdit = false;
     private int idUserEdit = -1;
+    private String noAnggotaEdit = "";
     private Runnable onDataSaved;
 
     /**
@@ -27,15 +28,20 @@ public class FormPengisianUser extends javax.swing.JFrame {
         setLocationRelativeTo(null);
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         muatRole();
+        muatNoAnggota("");
         setupAksi();
     }
 
     public void setModeTambah() {
         modeEdit = false;
         idUserEdit = -1;
+        noAnggotaEdit = "";
         jLabel1.setText("Input User");
         pfpassword.setEnabled(true);
         pfconfirmpassword.setEnabled(true);
+        muatNoAnggota("");
+        pilihNoAnggota("");
+        updateStatusNoAnggota();
     }
 
     public void setModeEdit(int idUser, String nama, String email, String role) {
@@ -49,11 +55,15 @@ public class FormPengisianUser extends javax.swing.JFrame {
     public void setModeEdit(int idUser, String nama, String email, String role, String noAnggota, String jabatan) {
         modeEdit = true;
         idUserEdit = idUser;
+        noAnggotaEdit = noAnggota == null ? "" : noAnggota;
         jLabel1.setText("Edit User");
         tfNIK.setText(nama);
         tfNamacalonanggota.setText(email);
+        muatNoAnggota(noAnggotaEdit);
         pilihRole(role);
         pilihJabatan(jabatan);
+        pilihNoAnggota(noAnggotaEdit);
+        updateStatusNoAnggota();
         pfpassword.setText("");
         pfconfirmpassword.setText("");
         pfpassword.putClientProperty("JTextField.placeholderText", "Kosongkan jika tidak diganti");
@@ -81,6 +91,7 @@ public class FormPengisianUser extends javax.swing.JFrame {
         );
         btSave.addActionListener(e -> simpanUser());
         btCancel.addActionListener(e -> dispose());
+        cbgroups.addActionListener(e -> updateStatusNoAnggota());
         tfNIK.addActionListener(e -> tfNamacalonanggota.requestFocus());
         tfNamacalonanggota.addActionListener(e -> pfpassword.requestFocus());
         pfpassword.addActionListener(e -> pfconfirmpassword.requestFocus());
@@ -101,6 +112,26 @@ public class FormPengisianUser extends javax.swing.JFrame {
         cbgroups.setModel(model);
     }
 
+    private void muatNoAnggota(String noAnggotaSaatIni) {
+        DefaultComboBoxModel model = new DefaultComboBoxModel();
+        model.addElement(new AnggotaItem(null, "", "-- Pilih No Anggota --", ""));
+
+        try {
+            for (UserDAO.AnggotaUserPilihan anggota : userDAO.getAnggotaUntukUser(noAnggotaSaatIni)) {
+                model.addElement(new AnggotaItem(
+                        anggota.idAnggota(),
+                        anggota.noAnggota(),
+                        anggota.nama(),
+                        anggota.status()
+                ));
+            }
+        } catch (SQLException | RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat No Anggota.\n" + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
+        }
+
+        cbNoAnggota.setModel(model);
+    }
+
     private void pilihRole(String role) {
         for (int index = 0; index < cbgroups.getItemCount(); index++) {
             Object item = cbgroups.getItemAt(index);
@@ -110,6 +141,37 @@ public class FormPengisianUser extends javax.swing.JFrame {
                 return;
             }
         }
+    }
+
+    private void pilihNoAnggota(String noAnggota) {
+        if (noAnggota == null || noAnggota.isBlank()) {
+            cbNoAnggota.setSelectedIndex(0);
+            return;
+        }
+
+        for (int index = 0; index < cbNoAnggota.getItemCount(); index++) {
+            Object item = cbNoAnggota.getItemAt(index);
+            if (item instanceof AnggotaItem anggotaItem && anggotaItem.noAnggota().equalsIgnoreCase(noAnggota)) {
+                cbNoAnggota.setSelectedIndex(index);
+                return;
+            }
+        }
+
+        cbNoAnggota.setSelectedIndex(0);
+    }
+
+    private void updateStatusNoAnggota() {
+        boolean pengguna = rolePenggunaDipilih();
+        cbNoAnggota.setEnabled(pengguna);
+        jLabelNoAnggota.setEnabled(pengguna);
+        if (!pengguna) {
+            cbNoAnggota.setSelectedIndex(0);
+        }
+    }
+
+    private boolean rolePenggunaDipilih() {
+        Object selectedRole = cbgroups.getSelectedItem();
+        return selectedRole instanceof RoleItem roleItem && "Pengguna".equalsIgnoreCase(roleItem.namaGroup());
     }
 
     private void pilihJabatan(String jabatan) {
@@ -161,13 +223,31 @@ public class FormPengisianUser extends javax.swing.JFrame {
         }
 
         RoleItem role = (RoleItem) selectedRole;
-        Integer idAnggota = null;
+        Integer idAnggota = ambilIdAnggotaTerpilih(role);
+        if (idAnggota == null && "Pengguna".equalsIgnoreCase(role.namaGroup())) {
+            JOptionPane.showMessageDialog(this, "No Anggota wajib dipilih untuk role Pengguna.", "Validasi", JOptionPane.WARNING_MESSAGE);
+            cbNoAnggota.requestFocus();
+            return;
+        }
 
         if (modeEdit) {
             updateUser(nama, email, password, role.idGroup(), idAnggota, jabatan);
         } else {
             tambahUser(nama, email, password, role.idGroup(), idAnggota, jabatan);
         }
+    }
+
+    private Integer ambilIdAnggotaTerpilih(RoleItem role) {
+        if (!"Pengguna".equalsIgnoreCase(role.namaGroup())) {
+            return null;
+        }
+
+        Object selected = cbNoAnggota.getSelectedItem();
+        if (selected instanceof AnggotaItem anggotaItem) {
+            return anggotaItem.idAnggota();
+        }
+
+        return null;
     }
 
     private void tambahUser(String nama, String email, String password, int idGroup, Integer idAnggota, String jabatan) {
@@ -227,6 +307,8 @@ public class FormPengisianUser extends javax.swing.JFrame {
         cbgroups = new javax.swing.JComboBox<>();
         jLabel2 = new javax.swing.JLabel();
         cbJabatan = new javax.swing.JComboBox<>();
+        jLabelNoAnggota = new javax.swing.JLabel();
+        cbNoAnggota = new javax.swing.JComboBox<>();
         btSave = new javax.swing.JButton();
         btCancel = new javax.swing.JButton();
 
@@ -253,8 +335,18 @@ public class FormPengisianUser extends javax.swing.JFrame {
 
         cbJabatan.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "-- Pilih Jabatan --", "Ketua Koperasi", "Wakil Ketua", "Sekretaris", "Bendahara", "Supervisor", "Staff" }));
 
+        jLabelNoAnggota.setText("No Anggota");
+
+        cbNoAnggota.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "-- Pilih No Anggota --" }));
+
+        btSave.setBackground(javax.swing.UIManager.getDefaults().getColor("TextPane.selectionBackground"));
+        btSave.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btSave.setForeground(new java.awt.Color(255, 255, 255));
         btSave.setText("Simpan");
 
+        btCancel.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
+        btCancel.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btCancel.setForeground(new java.awt.Color(255, 255, 255));
         btCancel.setText("Kembali");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
@@ -273,6 +365,8 @@ public class FormPengisianUser extends javax.swing.JFrame {
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(cbJabatan, 0, 162, Short.MAX_VALUE)))
+                    .addComponent(jLabelNoAnggota, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(cbNoAnggota, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(layout.createSequentialGroup()
@@ -329,6 +423,10 @@ public class FormPengisianUser extends javax.swing.JFrame {
                     .addComponent(cbgroups, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(cbJabatan, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabelNoAnggota)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(cbNoAnggota, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btSave)
                     .addComponent(btCancel))
@@ -342,6 +440,7 @@ public class FormPengisianUser extends javax.swing.JFrame {
     private javax.swing.JButton btCancel;
     private javax.swing.JButton btSave;
     private javax.swing.JComboBox<String> cbJabatan;
+    private javax.swing.JComboBox<String> cbNoAnggota;
     private javax.swing.JComboBox<String> cbgroups;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel11;
@@ -350,6 +449,7 @@ public class FormPengisianUser extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel6;
     private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel jLabelNoAnggota;
     private javax.swing.JPasswordField pfconfirmpassword;
     private javax.swing.JPasswordField pfpassword;
     private javax.swing.JTextField tfNIK;
@@ -364,6 +464,18 @@ public class FormPengisianUser extends javax.swing.JFrame {
             }
 
             return namaGroup;
+        }
+    }
+
+    private record AnggotaItem(Integer idAnggota, String noAnggota, String nama, String status) {
+        @Override
+        public String toString() {
+            if (idAnggota == null) {
+                return nama;
+            }
+
+            String statusText = status == null || status.isBlank() ? "" : " (" + status + ")";
+            return noAnggota + " - " + nama + statusText;
         }
     }
 }

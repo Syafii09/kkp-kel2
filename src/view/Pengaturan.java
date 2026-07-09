@@ -7,14 +7,18 @@ package view;
 import dao.UserDAO;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.io.File;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
+import utils.LogoManager;
 
 /**
  *
@@ -39,22 +43,93 @@ public class Pengaturan extends javax.swing.JPanel {
         initComponents();
         setupUserHakAkses();
         setupKonfigurasiSistem();
+        applyNamaKoperasiKeTentang();
+    }
+
+    private void applyNamaKoperasiKeTentang() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
+        jLabel19.setText(nama);
     }
 
     private void setupKonfigurasiSistem() {
         muatKonfigurasiSistem();
+        muatPreviewLogo();
+        BtPilihFile.addActionListener(e -> pilihFileLogo());
+        BtSimpan.addActionListener(e -> simpanProfileKoperasi(true));
+        BtReset.addActionListener(e -> resetProfileKoperasi());
+
+        // keuangan — tombol Simpan dan Reset
+        BtSimpanKeu.addActionListener(e -> simpanKonfigurasiSistem(true));
+        BtResetKeu.addActionListener(e -> resetKonfigurasiKeuangan());
+
+        // keuangan — simpan otomatis saat berubah
         cbbMatauang.addActionListener(e -> simpanKonfigurasiSistem(false));
         tfPersenbunga.addActionListener(e -> simpanKonfigurasiSistem(true));
         tfSimpananWajib.addActionListener(e -> simpanKonfigurasiSistem(true));
 
-        FocusAdapter autoSave = new FocusAdapter() {
+        FocusAdapter autoSaveKeuangan = new FocusAdapter() {
             @Override
             public void focusLost(FocusEvent e) {
                 simpanKonfigurasiSistem(false);
             }
         };
-        tfPersenbunga.addFocusListener(autoSave);
-        tfSimpananWajib.addFocusListener(autoSave);
+        tfPersenbunga.addFocusListener(autoSaveKeuangan);
+        tfSimpananWajib.addFocusListener(autoSaveKeuangan);
+
+        // profile — simpan saat focus hilang dari field profile
+        FocusAdapter autoSaveProfile = new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                simpanProfileKoperasi(false);
+            }
+        };
+        tfNamakoperasi.addFocusListener(autoSaveProfile);
+        tfAlamatpengaturan.addFocusListener(autoSaveProfile);
+        tfNotelppengaturan.addFocusListener(autoSaveProfile);
+        tfEmailpengaturan.addFocusListener(autoSaveProfile);
+
+        tfNamakoperasi.addActionListener(e -> simpanProfileKoperasi(true));
+        tfAlamatpengaturan.addActionListener(e -> simpanProfileKoperasi(true));
+        tfNotelppengaturan.addActionListener(e -> simpanProfileKoperasi(true));
+        tfEmailpengaturan.addActionListener(e -> simpanProfileKoperasi(true));
+    }
+
+    private void muatPreviewLogo() {
+        String path = LogoManager.getPath();
+        // BtPilihFile juga jadi tombol preview — teks menampilkan nama file jika sudah dipilih
+        if (path != null) {
+            BtPilihFile.setText(new File(path).getName());
+            BtPilihFile.setToolTipText(path);
+        } else {
+            BtPilihFile.setText("Pilih File");
+            BtPilihFile.setToolTipText("Klik untuk memilih file logo koperasi (PNG/JPG)");
+        }
+    }
+
+    private void pilihFileLogo() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Pilih File Logo Koperasi");
+        chooser.setFileFilter(new FileNameExtensionFilter(
+                "Gambar (*.png, *.jpg, *.jpeg, *.gif, *.bmp)", "png", "jpg", "jpeg", "gif", "bmp"));
+        chooser.setAcceptAllFileFilterUsed(false);
+
+        // buka di direktori terakhir atau home
+        String pathLama = LogoManager.getPath();
+        if (pathLama != null) {
+            chooser.setCurrentDirectory(new File(pathLama).getParentFile());
+        }
+
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File file = chooser.getSelectedFile();
+        LogoManager.simpanPath(file.getAbsolutePath());
+        muatPreviewLogo();
+        JOptionPane.showMessageDialog(this,
+                "Logo berhasil diubah ke:\n" + file.getName()
+                + "\n\nLogo baru akan tampil di seluruh aplikasi.",
+                "Logo Diperbarui", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void muatKonfigurasiSistem() {
@@ -62,6 +137,10 @@ public class Pengaturan extends javax.swing.JPanel {
         cbbMatauang.setSelectedItem(data.mataUang());
         tfPersenbunga.setText(data.persenBunga().stripTrailingZeros().toPlainString());
         tfSimpananWajib.setText(PengaturanSistem.formatUang(data.simpananWajib(), data.mataUang()));
+        tfNamakoperasi.setText(data.namaKoperasi() == null ? "" : data.namaKoperasi());
+        tfAlamatpengaturan.setText(data.alamat() == null ? "" : data.alamat());
+        tfNotelppengaturan.setText(data.noTelepon() == null ? "" : data.noTelepon());
+        tfEmailpengaturan.setText(data.email() == null ? "" : data.email());
     }
 
     private void simpanKonfigurasiSistem(boolean tampilkanPesan) {
@@ -86,6 +165,66 @@ public class Pengaturan extends javax.swing.JPanel {
                     "Database Error",
                     JOptionPane.ERROR_MESSAGE
             );
+        }
+    }
+
+    private void simpanProfileKoperasi(boolean tampilkanPesan) {
+        String nama     = tfNamakoperasi.getText().trim();
+        String alamat   = tfAlamatpengaturan.getText().trim();
+        String noTelp   = tfNotelppengaturan.getText().trim();
+        String email    = tfEmailpengaturan.getText().trim();
+
+        PengaturanSistem.Data current = PengaturanSistem.muat();
+        String mataUang = current.mataUang();
+        java.math.BigDecimal bunga = current.persenBunga();
+        java.math.BigDecimal simpananWajib = current.simpananWajib();
+
+        try {
+            PengaturanSistem.simpanProfile(nama, alamat, noTelp, email, mataUang, bunga, simpananWajib);
+            if (tampilkanPesan) {
+                JOptionPane.showMessageDialog(this, "Profile koperasi berhasil disimpan.");
+            }
+        } catch (SQLException | RuntimeException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal menyimpan profile koperasi.\n" + ex.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private void resetKonfigurasiKeuangan() {
+        int konfirmasi = JOptionPane.showConfirmDialog(
+                this,
+                "Reset data keuangan ke nilai dari database?\nPerubahan yang belum disimpan akan hilang.",
+                "Konfirmasi Reset",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+        if (konfirmasi == JOptionPane.YES_OPTION) {
+            PengaturanSistem.Data data = PengaturanSistem.muat();
+            cbbMatauang.setSelectedItem(data.mataUang());
+            tfPersenbunga.setText(data.persenBunga().stripTrailingZeros().toPlainString());
+            tfSimpananWajib.setText(PengaturanSistem.formatUang(data.simpananWajib(), data.mataUang()));
+            JOptionPane.showMessageDialog(this, "Konfigurasi keuangan berhasil direset.");
+        }
+    }
+
+    private void resetProfileKoperasi() {
+        int konfirmasi = JOptionPane.showConfirmDialog(
+                this,
+                "Reset semua data profile ke nilai dari database?\nPerubahan yang belum disimpan akan hilang.",
+                "Konfirmasi Reset",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+        if (konfirmasi == JOptionPane.YES_OPTION) {
+            muatKonfigurasiSistem();
+            muatPreviewLogo();
+            LogoManager.simpanPath(null);
+            muatPreviewLogo();
+            JOptionPane.showMessageDialog(this, "Profile koperasi berhasil direset.");
         }
     }
 
@@ -379,6 +518,8 @@ public class Pengaturan extends javax.swing.JPanel {
         tfPersenbunga = new javax.swing.JTextField();
         jLabel24 = new javax.swing.JLabel();
         tfSimpananWajib = new javax.swing.JTextField();
+        BtSimpanKeu = new javax.swing.JButton();
+        BtResetKeu = new javax.swing.JButton();
         jPanel11 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
@@ -389,6 +530,10 @@ public class Pengaturan extends javax.swing.JPanel {
         tfEmailpengaturan = new javax.swing.JTextField();
         jLabel4 = new javax.swing.JLabel();
         jLabel25 = new javax.swing.JLabel();
+        jLabel7 = new javax.swing.JLabel();
+        BtPilihFile = new javax.swing.JButton();
+        BtSimpan = new javax.swing.JButton();
+        BtReset = new javax.swing.JButton();
         jPanel8 = new javax.swing.JPanel();
         jPanel9 = new javax.swing.JPanel();
         jLabel13 = new javax.swing.JLabel();
@@ -455,7 +600,7 @@ public class Pengaturan extends javax.swing.JPanel {
         btHapususer.setText("Hapus");
 
         btEdituser.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        btEdituser.setText("Edit");
+        btEdituser.setText("Ubah");
 
         btTambahuser.setBackground(new java.awt.Color(0, 51, 204));
         btTambahuser.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -534,6 +679,10 @@ public class Pengaturan extends javax.swing.JPanel {
 
         jLabel24.setText("Simpanan Wajib");
 
+        BtSimpanKeu.setText("Simpan");
+
+        BtResetKeu.setText("Bersihkan");
+
         javax.swing.GroupLayout jPanel10Layout = new javax.swing.GroupLayout(jPanel10);
         jPanel10.setLayout(jPanel10Layout);
         jPanel10Layout.setHorizontalGroup(
@@ -554,6 +703,12 @@ public class Pengaturan extends javax.swing.JPanel {
                                 .addComponent(tfPersenbunga)
                                 .addComponent(tfSimpananWajib)))))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel10Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(BtResetKeu)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(BtSimpanKeu)
+                .addContainerGap())
         );
         jPanel10Layout.setVerticalGroup(
             jPanel10Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -572,6 +727,10 @@ public class Pengaturan extends javax.swing.JPanel {
                 .addGroup(jPanel10Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(tfSimpananWajib)
                     .addComponent(jLabel24, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel10Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(BtSimpanKeu)
+                    .addComponent(BtResetKeu))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
@@ -586,28 +745,54 @@ public class Pengaturan extends javax.swing.JPanel {
         jLabel4.setText("Email");
 
         jLabel25.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        jLabel25.setText("Profile Koperasi");
+        jLabel25.setText("Pengaturan Profile");
+
+        jLabel7.setText("Logo");
+
+        BtPilihFile.setText("Pilih File");
+
+        BtSimpan.setText("Simpan");
+
+        BtReset.setText("Bersihkan");
 
         javax.swing.GroupLayout jPanel11Layout = new javax.swing.GroupLayout(jPanel11);
         jPanel11.setLayout(jPanel11Layout);
         jPanel11Layout.setHorizontalGroup(
             jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel11Layout.createSequentialGroup()
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                    .addComponent(jLabel25, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(jPanel11Layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel25, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(jPanel11Layout.createSequentialGroup()
-                        .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel1)
-                            .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 80, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(18, 18, 18)
                         .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addComponent(tfAlamatpengaturan, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 113, Short.MAX_VALUE)
-                            .addComponent(tfNotelppengaturan, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(tfEmailpengaturan, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(tfNamakoperasi))))
+                            .addComponent(jLabel3, javax.swing.GroupLayout.DEFAULT_SIZE, 94, Short.MAX_VALUE)
+                            .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel11Layout.createSequentialGroup()
+                                .addGap(6, 6, 6)
+                                .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                                    .addComponent(tfNotelppengaturan, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 111, Short.MAX_VALUE)
+                                    .addComponent(tfAlamatpengaturan, javax.swing.GroupLayout.Alignment.TRAILING)))
+                            .addGroup(jPanel11Layout.createSequentialGroup()
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(tfEmailpengaturan, javax.swing.GroupLayout.PREFERRED_SIZE, 111, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGap(0, 0, Short.MAX_VALUE))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel11Layout.createSequentialGroup()
+                        .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel11Layout.createSequentialGroup()
+                                .addGap(0, 2, Short.MAX_VALUE)
+                                .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 92, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(jLabel7, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(tfNamakoperasi, javax.swing.GroupLayout.PREFERRED_SIZE, 113, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(BtPilihFile, javax.swing.GroupLayout.PREFERRED_SIZE, 113, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel11Layout.createSequentialGroup()
+                        .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(BtReset)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(BtSimpan)))
                 .addContainerGap())
         );
         jPanel11Layout.setVerticalGroup(
@@ -620,6 +805,10 @@ public class Pengaturan extends javax.swing.JPanel {
                     .addComponent(tfNamakoperasi)
                     .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel7, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(BtPilihFile))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(tfAlamatpengaturan)
                     .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -631,7 +820,11 @@ public class Pengaturan extends javax.swing.JPanel {
                 .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(tfEmailpengaturan, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(193, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(jPanel11Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(BtSimpan)
+                    .addComponent(BtReset))
+                .addContainerGap(129, Short.MAX_VALUE))
         );
 
         javax.swing.GroupLayout jPanel7Layout = new javax.swing.GroupLayout(jPanel7);
@@ -791,6 +984,11 @@ public class Pengaturan extends javax.swing.JPanel {
     }//GEN-LAST:event_btTambahuserActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton BtPilihFile;
+    private javax.swing.JButton BtReset;
+    private javax.swing.JButton BtResetKeu;
+    private javax.swing.JButton BtSimpan;
+    private javax.swing.JButton BtSimpanKeu;
     private javax.swing.JPanel PengaturanUmum;
     private javax.swing.JTree TGroupPengguna;
     private javax.swing.JTable TabelUser;
@@ -818,6 +1016,7 @@ public class Pengaturan extends javax.swing.JPanel {
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
     private javax.swing.JPanel jPanel10;
     private javax.swing.JPanel jPanel11;
     private javax.swing.JPanel jPanel2;

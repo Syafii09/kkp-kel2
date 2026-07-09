@@ -60,34 +60,27 @@ ORDER BY $P!{ORDER_ANGGOTA};]]>
 		<band splitType="Stretch"/>
 	</background>
 	<title>
-		<band height="79" splitType="Stretch">
+		<band height="80" splitType="Stretch">
 			<image scaleImage="FillFrame" hAlign="Center" vAlign="Middle">
 				<reportElement isPrintRepeatedValues="false" x="0" y="0" width="88" height="79" uuid="ca14d475-decd-4055-86ec-c66a8c60fb4a"/>
 				<imageExpression><![CDATA[$P{LOGO_IMAGE}]]></imageExpression>
 			</image>
 			<staticText>
-				<reportElement x="88" y="55" width="467" height="24" uuid="3c13cdc0-01c4-41b7-8c01-5d9f08291b74"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Copperplate Gothic Bold" size="12" isBold="false"/>
-				</textElement>
-				<text><![CDATA[NO. TELP : 0811122222 FAX : 1234567890]]></text>
-			</staticText>
-			<staticText>
 				<reportElement x="88" y="2" width="467" height="29" uuid="8bfee0c8-3a75-4a8f-8795-c0923c55ef6f"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Copperplate Gothic Bold" size="22" isBold="true"/>
 				</textElement>
-				<text><![CDATA[Koperasi Raya Abadi]]></text>
+				<text><![CDATA[Koperasi Raya Abadi Saudara]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="88" y="31" width="467" height="24" uuid="c9bb1162-aa7c-4ad9-a8c2-e18d80bb328c"/>
+				<reportElement x="88" y="31" width="467" height="31" uuid="c9bb1162-aa7c-4ad9-a8c2-e18d80bb328c"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Copperplate Gothic Bold" size="12" isBold="false"/>
 				</textElement>
-				<text><![CDATA[JALAN RAYA BOGOR NO. 1 JAKARTA TIMUR 13760]]></text>
+				<text><![CDATA[JALAN BOULEVARD GRAND DEPOK CITY, JATIMULYA, CILODONG, 16413]]></text>
 			</staticText>
 			<line>
-				<reportElement x="0" y="78" width="555" height="1" uuid="f3fff865-7fd2-472e-bca3-1c2f424e21d2"/>
+				<reportElement x="0" y="79" width="555" height="1" uuid="f3fff865-7fd2-472e-bca3-1c2f424e21d2"/>
 			</line>
 		</band>
 	</title>

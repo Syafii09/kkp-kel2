@@ -7,6 +7,9 @@
 	<parameter name="TANGGAL_AWAL" class="java.sql.Date"/>
 	<parameter name="TANGGAL_AKHIR" class="java.sql.Date"/>
 	<parameter name="ORDER_TRANSAKSI" class="java.lang.String"/>
+	<parameter name="SIMBOL_MATA_UANG" class="java.lang.String">
+		<defaultValueExpression><![CDATA["Rp"]]></defaultValueExpression>
+	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
     t.id_transaksi,
@@ -47,14 +50,7 @@ ORDER BY $P!{ORDER_TRANSAKSI};]]>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Copperplate Gothic Bold" size="22" isBold="true"/>
 				</textElement>
-				<text><![CDATA[Koperasi Raya Abadi]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="88" y="55" width="467" height="24" uuid="4c021595-bef3-449f-9e7a-d206229b0662"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Copperplate Gothic Bold" size="12" isBold="false"/>
-				</textElement>
-				<text><![CDATA[NO. TELP : 0811122222 FAX : 1234567890]]></text>
+				<text><![CDATA[Koperasi Raya Abadi Saudara]]></text>
 			</staticText>
 			<line>
 				<reportElement x="0" y="78" width="555" height="1" uuid="c80addea-fe9d-4cea-86c2-671463b34ce4"/>
@@ -64,11 +60,11 @@ ORDER BY $P!{ORDER_TRANSAKSI};]]>
 				<imageExpression><![CDATA[$P{LOGO_IMAGE}]]></imageExpression>
 			</image>
 			<staticText>
-				<reportElement x="88" y="31" width="467" height="24" uuid="622f1dfc-4f6c-4349-984e-24da68aedf80"/>
+				<reportElement x="88" y="31" width="467" height="31" uuid="4c5f61db-09ac-45cf-b482-73e5b2c94de7"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Copperplate Gothic Bold" size="12" isBold="false"/>
 				</textElement>
-				<text><![CDATA[JALAN RAYA BOGOR NO. 1 JAKARTA TIMUR 13760]]></text>
+				<text><![CDATA[JALAN BOULEVARD GRAND DEPOK CITY, JATIMULYA, CILODONG, 16413]]></text>
 			</staticText>
 		</band>
 	</title>
@@ -145,7 +141,7 @@ ORDER BY $P!{ORDER_TRANSAKSI};]]>
 			</rectangle>
 			<textField>
 				<reportElement x="0" y="0" width="138" height="20" uuid="2f5ccfea-9d73-4aa0-889c-48abc7900900"/>
-				<textElement verticalAlignment="Middle"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[""+$F{tanggal}]]></textFieldExpression>
 			</textField>
 			<textField>
@@ -155,13 +151,13 @@ ORDER BY $P!{ORDER_TRANSAKSI};]]>
 			</textField>
 			<textField>
 				<reportElement x="276" y="0" width="138" height="20" uuid="cabf7a29-75aa-438a-8353-27fd4bf91b98"/>
-				<textElement verticalAlignment="Middle"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{jenis_transaksi}]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="414" y="0" width="141" height="20" uuid="9b5741b1-aa17-4395-ac7e-9200872493d9"/>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$F{nominal}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($F{nominal})]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>

@@ -6,6 +6,9 @@
 	<parameter name="LOGO_IMAGE" class="java.net.URL"/>
 	<parameter name="TANGGAL_AWAL" class="java.sql.Date"/>
 	<parameter name="TANGGAL_AKHIR" class="java.sql.Date"/>
+	<parameter name="SIMBOL_MATA_UANG" class="java.lang.String">
+		<defaultValueExpression><![CDATA["Rp"]]></defaultValueExpression>
+	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
     1 AS urut,
@@ -56,25 +59,18 @@ ORDER BY urut;]]>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Copperplate Gothic Bold" size="22" isBold="true"/>
 				</textElement>
-				<text><![CDATA[Koperasi Raya Abadi]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="88" y="31" width="467" height="24" uuid="d25166db-28a4-45b8-b928-6b92fcf14e52"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Copperplate Gothic Bold" size="12"/>
-				</textElement>
-				<text><![CDATA[JALAN RAYA BOGOR NO. 1 JAKARTA TIMUR 13760]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="88" y="55" width="467" height="24" uuid="09e152b6-a033-4013-a5ce-b08b4e4acdd2"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Copperplate Gothic Bold" size="12"/>
-				</textElement>
-				<text><![CDATA[NO. TELP : 0811122222 FAX : 1234567890]]></text>
+				<text><![CDATA[Koperasi Raya Abadi Saudara]]></text>
 			</staticText>
 			<line>
 				<reportElement x="0" y="78" width="555" height="1" uuid="3470b269-69b7-4788-8c29-785cfc20fcfa"/>
 			</line>
+			<staticText>
+				<reportElement x="88" y="31" width="467" height="31" uuid="3d638e06-3979-417a-8103-4416b3c4d3ce"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Copperplate Gothic Bold" size="12" isBold="false"/>
+				</textElement>
+				<text><![CDATA[JALAN BOULEVARD GRAND DEPOK CITY, JATIMULYA, CILODONG, 16413]]></text>
+			</staticText>
 		</band>
 	</title>
 	<pageHeader>
@@ -131,10 +127,10 @@ ORDER BY urut;]]>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$F{komponen}]]></textFieldExpression>
 			</textField>
-			<textField pattern="Rp, #,##0">
+			<textField>
 				<reportElement x="388" y="0" width="167" height="24" uuid="10b59d2e-61bb-4f8d-aec5-2f7d6169a893"/>
 				<textElement textAlignment="Right" verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$F{nominal}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($F{nominal})]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>

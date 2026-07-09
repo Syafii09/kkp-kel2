@@ -38,7 +38,7 @@ public class Dashboard extends javax.swing.JFrame {
         this.groupUserLogin = groupUserLogin == null || groupUserLogin.isBlank() ? "-" : groupUserLogin;
         initComponents();
         getRootPane().putClientProperty("JRootPane.menuBarEmbedded", Boolean.FALSE);
-        setTitle("Koperasi Raya Abadi Saudara");
+        setTitle(PengaturanSistem.muat().namaKoperasi());
         setupFooterLinks();
         setupMenuBar();
         setupTabbedPages();
@@ -70,12 +70,16 @@ public class Dashboard extends javax.swing.JFrame {
         JMenuItem faqItem = new JMenuItem("FAQ");
         JMenuItem tentangItem = new JMenuItem("Tentang Aplikasi");
         JMenuItem developerItem = new JMenuItem("About/Tentang");
+        JMenuItem profileKoperasiItem = new JMenuItem("Profile Koperasi");
         faqItem.addActionListener(e -> tampilkanFaq());
         tentangItem.addActionListener(e -> tampilkanTentangAplikasi());
         developerItem.addActionListener(e -> tampilkanAboutTentang());
+        profileKoperasiItem.addActionListener(e -> tampilkanProfileKoperasi());
         jmhelp.add(faqItem);
         jmhelp.add(tentangItem);
         jmhelp.add(developerItem);
+        jmhelp.addSeparator();
+        jmhelp.add(profileKoperasiItem);
 
         jmview.setText("View");
         jmview.removeAll();
@@ -171,11 +175,12 @@ public class Dashboard extends javax.swing.JFrame {
     }
 
     private void tampilkanTentangAplikasi() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body>"
                 + "<div style='text-align:center'>"
-                + "<h2>Koperasi Raya Abadi Saudara</h2>"
+                + "<h2>" + escapeHtml(nama) + "</h2>"
                 + "<br>"
                 + "<div>Aplikasi desktop untuk membantu pengelolaan data koperasi,</div>"
                 + "<div>mulai dari anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, dan laporan.</div>"
@@ -186,11 +191,12 @@ public class Dashboard extends javax.swing.JFrame {
     }
 
     private void tampilkanAboutTentang() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body>"
                 + "<div style='text-align:center'>"
-                + "<h2 style='margin:0'>Koperasi Raya Abadi Saudara</h2>"
+                + "<h2 style='margin:0'>" + escapeHtml(nama) + "</h2>"
                 + "<div>Version 1.0</div>"
                 + "<br>"
                 + "<h3 style='margin:0'>Developed by</h3>"
@@ -208,13 +214,26 @@ public class Dashboard extends javax.swing.JFrame {
         );
     }
 
+    private void tampilkanProfileKoperasi() {
+        ProfileKoperasi frame = new ProfileKoperasi();
+        frame.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        frame.setLocationRelativeTo(this);
+        frame.setVisible(true);
+    }
+
+    private static String escapeHtml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
     private void tampilkanPrivacyPolicy() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body style='width:420px'>"
                 + "<h2 style='margin:0;text-align:center'>Privacy Policy</h2>"
-                + "<h3 style='margin:6px 0 12px;text-align:center'>Koperasi Raya Abadi Saudara</h3>"
-                + "<p>Koperasi Raya Abadi Saudara is committed to protecting the privacy and confidentiality "
+                + "<h3 style='margin:6px 0 12px;text-align:center'>" + escapeHtml(nama) + "</h3>"
+                + "<p>" + escapeHtml(nama) + " is committed to protecting the privacy and confidentiality "
                 + "of its members and application users. This Privacy Policy explains how personal and financial "
                 + "data is collected, used, stored, and protected within the cooperative management system.</p>"
                 + "<h4 style='margin-bottom:4px'>1. Information We Collect</h4>"
@@ -242,13 +261,14 @@ public class Dashboard extends javax.swing.JFrame {
     }
 
     private void tampilkanTermsOfService() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body style='width:420px'>"
                 + "<h2 style='margin:0;text-align:center'>Terms of Service</h2>"
-                + "<h3 style='margin:6px 0 12px;text-align:center'>Koperasi Raya Abadi Saudara</h3>"
+                + "<h3 style='margin:6px 0 12px;text-align:center'>" + escapeHtml(nama) + "</h3>"
                 + "<p>These Terms of Service define the rules and responsibilities for using the cooperative "
-                + "management application of Koperasi Raya Abadi Saudara.</p>"
+                + "management application of " + escapeHtml(nama) + ".</p>"
                 + "<h4 style='margin-bottom:4px'>1. Authorized Use</h4>"
                 + "<p>The application may only be used by authorized users according to their assigned roles "
                 + "and responsibilities within the cooperative.</p>"
@@ -329,6 +349,7 @@ public class Dashboard extends javax.swing.JFrame {
         jSeparator1 = new javax.swing.JSeparator();
         jMenuBar2 = new javax.swing.JMenuBar();
         jmhelp = new javax.swing.JMenu();
+        jMenu1 = new javax.swing.JMenu();
         jmview = new javax.swing.JMenu();
         jmusermenu = new javax.swing.JMenu();
 
@@ -534,10 +555,14 @@ public class Dashboard extends javax.swing.JFrame {
 
         jMenuBar2.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
 
-        jmhelp.setText("Help");
+        jmhelp.setText("Bantuan");
+
+        jMenu1.setText("jMenu1");
+        jmhelp.add(jMenu1);
+
         jMenuBar2.add(jmhelp);
 
-        jmview.setText("View");
+        jmview.setText("Tampilan");
         jMenuBar2.add(jmview);
 
         jmusermenu.setText("UserMenu");
@@ -590,6 +615,7 @@ public class Dashboard extends javax.swing.JFrame {
     private javax.swing.JLabel LTos;
     private javax.swing.JLabel Lcr;
     private javax.swing.JTabbedPane Transaksi;
+    private javax.swing.JMenu jMenu1;
     private javax.swing.JMenuBar jMenuBar2;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;

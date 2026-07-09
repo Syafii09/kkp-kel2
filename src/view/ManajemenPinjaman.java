@@ -44,11 +44,12 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         resetFormPinjaman();
         kosongkanTabelPinjaman();
         addHierarchyListener(evt -> {
-        if ((evt.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0
-                && isShowing()) {
-            muatComboAnggota();
-        }
-    });
+            if ((evt.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0
+                    && isShowing()) {
+                muatComboAnggota();
+                tfBungaPinjaman.setText(PengaturanSistem.muat().persenBunga().stripTrailingZeros().toPlainString());
+            }
+        });
     }
 
     /**
@@ -66,7 +67,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         jScrollPane1 = new javax.swing.JScrollPane();
         tabelDaftarpinjaman = new javax.swing.JTable();
         jLabel10 = new javax.swing.JLabel();
-        TfSearch = new javax.swing.JTextField();
+        TfSearchpinjaman = new javax.swing.JTextField();
         jPanel5 = new javax.swing.JPanel();
         jLabel9 = new javax.swing.JLabel();
         lblpinjamanaktif = new javax.swing.JLabel();
@@ -130,7 +131,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         }
 
         jLabel10.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        jLabel10.setText("Search :");
+        jLabel10.setText("Cari");
 
         jLabel9.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jLabel9.setText("Total Pinjaman Aktif :");
@@ -172,7 +173,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addComponent(jLabel10, javax.swing.GroupLayout.PREFERRED_SIZE, 51, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(TfSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 127, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(TfSearchpinjaman, javax.swing.GroupLayout.PREFERRED_SIZE, 127, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addComponent(jScrollPane1))
                 .addContainerGap())
         );
@@ -183,7 +184,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel8, javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jLabel10, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(TfSearch, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(TfSearchpinjaman, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 265, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(0, 0, 0)
@@ -231,7 +232,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         btnResetPinjaman.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnResetPinjaman.setForeground(new java.awt.Color(255, 255, 255));
         btnResetPinjaman.setIcon(new javax.swing.ImageIcon(getClass().getResource("/resources/icons/undowhite.png"))); // NOI18N
-        btnResetPinjaman.setText("Reset");
+        btnResetPinjaman.setText("Bersihkan");
         btnResetPinjaman.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnResetPinjamanActionPerformed(evt);
@@ -376,7 +377,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
             pinjamanDAO.insert(noAnggota, jumlahPinjaman, tenor, bungaPersen, angsuranPerBulan, tujuan);
             JOptionPane.showMessageDialog(this, "Data pinjaman berhasil disimpan.\nAngsuran/Bulan: " + formatRupiah(angsuranPerBulan));
             resetFormPinjaman();
-            loadDataPinjaman(TfSearch.getText().trim());
+            loadDataPinjaman(TfSearchpinjaman.getText().trim());
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
                     this,
@@ -489,7 +490,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
             return;
         }
 
-        loadDataPinjaman(TfSearch.getText().trim());
+        loadDataPinjaman(TfSearchpinjaman.getText().trim());
     }
 
     private String getNoAnggotaTerpilih() {
@@ -559,7 +560,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
     }
 
     private void aktifkanSearchPinjaman() {
-        TfSearch.getDocument().addDocumentListener(new DocumentListener() {
+        TfSearchpinjaman.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
                 cariPinjaman();
@@ -576,7 +577,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
             }
 
             private void cariPinjaman() {
-                loadDataPinjaman(TfSearch.getText().trim());
+                loadDataPinjaman(TfSearchpinjaman.getText().trim());
             }
         });
     }
@@ -630,7 +631,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JTextField TfSearch;
+    private javax.swing.JTextField TfSearchpinjaman;
     private javax.swing.JButton btnResetPinjaman;
     private javax.swing.JButton btnSimpanPinjaman;
     private javax.swing.JComboBox<String> cbAnggotaPinjaman;

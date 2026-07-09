@@ -425,12 +425,13 @@ public class Login extends javax.swing.JFrame {
     }
 
     private void buatAkunBaru() {
+        String nama  = tfnama.getText().trim();
         String email = tfemail.getText().trim();
-        String password = new String(pfpw.getPassword()).trim();
-        String konfirmasi = new String(pfconfirmpw.getPassword()).trim();
+        String password    = new String(pfpw.getPassword()).trim();
+        String konfirmasi  = new String(pfconfirmpw.getPassword()).trim();
 
-        if (email.isEmpty() || password.isEmpty() || konfirmasi.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Email dan password wajib diisi.", "Sign Up", JOptionPane.WARNING_MESSAGE);
+        if (nama.isEmpty() || email.isEmpty() || password.isEmpty() || konfirmasi.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nama, email, dan password wajib diisi.", "Sign Up", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -447,28 +448,110 @@ public class Login extends javax.swing.JFrame {
             return;
         }
 
+        // Tanyakan apakah sudah terdaftar sebagai anggota
+        int pilihan = JOptionPane.showOptionDialog(
+                this,
+                "Apakah Anda sudah terdaftar sebagai anggota koperasi?\n\n"
+                + "• \"Sudah\" → Masukkan No. Anggota untuk menautkan akun ke data yang ada.\n"
+                + "• \"Belum\" → Data anggota baru akan dibuat otomatis.",
+                "Sign Up - Status Keanggotaan",
+                JOptionPane.YES_NO_CANCEL_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                new String[]{"Sudah Anggota", "Belum Anggota", "Batal"},
+                "Sudah Anggota"
+        );
+
+        if (pilihan == 2 || pilihan == JOptionPane.CLOSED_OPTION) {
+            return; // Batal
+        }
+
+        if (pilihan == 0) {
+            // Jalur TAUT ke anggota yang sudah ada
+            daftarAkunTautAnggota(nama, email, password);
+        } else {
+            // Jalur BARU — buat anggota baru
+            daftarAkunBaru(nama, email, password);
+        }
+    }
+
+    private void daftarAkunBaru(String nama, String email, String password) {
         try {
-            int inserted = userDAO.tambahPengguna(namaDariEmail(email), email, password);
+            int inserted = userDAO.tambahPengguna(nama, email, password);
             if (inserted > 0) {
-                JOptionPane.showMessageDialog(this, "Akun berhasil dibuat. Silakan login.");
-                jTextField1.setText(email);
-                pfPassword.setText("");
-                tfemail.setText("");
-                pfpw.setText("");
-                pfconfirmpw.setText("");
-                jTabbedPane1.setSelectedIndex(0);
-                pfPassword.requestFocus();
+                selesaiSignUp(email);
             } else {
                 JOptionPane.showMessageDialog(this, "Group Pengguna belum tersedia di database.", "Sign Up", JOptionPane.ERROR_MESSAGE);
             }
         } catch (SQLException ex) {
-            if (ex.getMessage() != null && ex.getMessage().toLowerCase().contains("duplicate")) {
-                JOptionPane.showMessageDialog(this, "Email sudah terdaftar.", "Sign Up", JOptionPane.WARNING_MESSAGE);
-            } else {
-                JOptionPane.showMessageDialog(this, "Gagal membuat akun.\n" + ex.getMessage(), "Sign Up", JOptionPane.ERROR_MESSAGE);
-            }
+            tampilkanErrorSignUp(ex);
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(this, "Tidak bisa terhubung ke database.\n" + ex.getMessage(), "Sign Up", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void daftarAkunTautAnggota(String nama, String email, String password) {
+        // Minta No. Anggota
+        String noAnggota = JOptionPane.showInputDialog(
+                this,
+                "Masukkan No. Anggota Anda (contoh: A_001):\n\n"
+                + "Nama yang Anda masukkan (" + nama + ") akan dicocokkan dengan data anggota.",
+                "Verifikasi No. Anggota",
+                JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (noAnggota == null || noAnggota.isBlank()) {
+            return; // user tekan Cancel
+        }
+
+        try {
+            // Preview: verifikasi dulu sebelum insert
+            dao.UserDAO.AnggotaSignupInfo info = userDAO.cariAnggotaUntukSignup(noAnggota.trim(), nama);
+
+            // Tampilkan konfirmasi data yang akan ditautkan
+            int konfirm = JOptionPane.showConfirmDialog(
+                    this,
+                    "Data anggota ditemukan:\n\n"
+                    + "  No. Anggota : " + noAnggota.trim() + "\n"
+                    + "  Nama        : " + info.nama() + "\n"
+                    + "  Status      : " + info.status() + "\n\n"
+                    + "Akun akan dibuat dan ditautkan ke data anggota ini.\nLanjutkan?",
+                    "Konfirmasi",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+            if (konfirm != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            userDAO.tambahPenggunaLinkAnggota(noAnggota.trim(), nama, email, password);
+            selesaiSignUp(email);
+
+        } catch (SQLException ex) {
+            tampilkanErrorSignUp(ex);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Tidak bisa terhubung ke database.\n" + ex.getMessage(), "Sign Up", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void selesaiSignUp(String email) {
+        JOptionPane.showMessageDialog(this, "Akun berhasil dibuat. Silakan login.");
+        jTextField1.setText(email);
+        pfPassword.setText("");
+        tfnama.setText("");
+        tfemail.setText("");
+        pfpw.setText("");
+        pfconfirmpw.setText("");
+        jTabbedPane1.setSelectedIndex(0);
+        pfPassword.requestFocus();
+    }
+
+    private void tampilkanErrorSignUp(SQLException ex) {
+        if (ex.getMessage() != null && ex.getMessage().toLowerCase().contains("duplicate")) {
+            JOptionPane.showMessageDialog(this, "Email sudah terdaftar.", "Sign Up", JOptionPane.WARNING_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Sign Up", JOptionPane.WARNING_MESSAGE);
         }
     }
 

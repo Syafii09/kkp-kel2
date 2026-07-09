@@ -54,14 +54,17 @@ public class Transaksi extends javax.swing.JPanel {
         jLabel4 = new javax.swing.JLabel();
         jLabel5 = new javax.swing.JLabel();
 
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel1.setText("Jenis Transaksi");
 
         cbJenTransaksi.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "- Semua -", "Pinjaman", "Simpanan" }));
         cbJenTransaksi.addActionListener(this::cbJenTransaksiActionPerformed);
 
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel2.setText("Tanggal :");
 
-        jLabel3.setText("Search :");
+        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jLabel3.setText("Cari");
 
         tabeltransaksi.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -88,15 +91,17 @@ public class Transaksi extends javax.swing.JPanel {
             tabeltransaksi.getColumnModel().getColumn(0).setPreferredWidth(1);
         }
 
+        jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel4.setText("Total Debet :");
 
+        jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel5.setText("Total Kredit :");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 731, Short.MAX_VALUE)
+            .addGap(0, 742, Short.MAX_VALUE)
             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(layout.createSequentialGroup()
                     .addContainerGap()

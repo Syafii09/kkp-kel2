@@ -142,6 +142,21 @@ BEGIN
             ON DELETE CASCADE ON UPDATE CASCADE;
     END IF;
 
+    CREATE TABLE IF NOT EXISTS nomor_anggota_sequence (
+        nama_sequence varchar(50) NOT NULL,
+        nomor_terakhir int(11) NOT NULL DEFAULT 0,
+        updated_at timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
+        PRIMARY KEY (nama_sequence)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+    INSERT INTO nomor_anggota_sequence (nama_sequence, nomor_terakhir)
+    SELECT 'anggota',
+           COALESCE(MAX(CAST(SUBSTRING(no_anggota, 3) AS UNSIGNED)), 0)
+    FROM anggota
+    WHERE no_anggota REGEXP '^A_[0-9]+$'
+    ON DUPLICATE KEY UPDATE
+        nomor_terakhir = GREATEST(nomor_terakhir, VALUES(nomor_terakhir));
+
     INSERT IGNORE INTO groups (nama_group, deskripsi)
     VALUES ('Admin', 'Akses administrasi dan pengelolaan data');
 

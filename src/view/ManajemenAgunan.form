@@ -139,7 +139,7 @@
         </Component>
         <Component class="javax.swing.JButton" name="jButton1">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Edit"/>
+            <Property name="text" type="java.lang.String" value="Ubah"/>
           </Properties>
         </Component>
         <Component class="javax.swing.JButton" name="BtHapus">
@@ -149,7 +149,7 @@
         </Component>
         <Component class="javax.swing.JButton" name="BtExport">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Export"/>
+            <Property name="text" type="java.lang.String" value="Ekspor"/>
           </Properties>
         </Component>
       </SubComponents>

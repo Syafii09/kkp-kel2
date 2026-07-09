@@ -168,6 +168,7 @@ public class AgunanDAO {
                 FROM pinjaman p
                 JOIN anggota a ON a.id_anggota = p.id_anggota
                 WHERE p.status <> 'Ditolak'
+                  AND p.jumlah_pinjaman > 10000000
                 ORDER BY p.id_pinjaman ASC
                 """;
 

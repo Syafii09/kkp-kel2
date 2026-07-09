@@ -12,7 +12,8 @@ public class PengaturanDAO {
     public Data getKonfigurasi() throws SQLException {
         pastikanKolomSimpananWajib();
         String sql = """
-                SELECT mata_uang, persen_bunga, simpanan_wajib
+                SELECT nama_koperasi, alamat, no_telepon, email,
+                       mata_uang, persen_bunga, simpanan_wajib
                 FROM pengaturan_koperasi
                 ORDER BY id_pengaturan
                 LIMIT 1
@@ -23,6 +24,10 @@ public class PengaturanDAO {
              ResultSet result = statement.executeQuery()) {
             if (result.next()) {
                 return new Data(
+                        result.getString("nama_koperasi"),
+                        result.getString("alamat"),
+                        result.getString("no_telepon"),
+                        result.getString("email"),
                         result.getString("mata_uang"),
                         result.getBigDecimal("persen_bunga"),
                         result.getBigDecimal("simpanan_wajib")
@@ -33,10 +38,21 @@ public class PengaturanDAO {
     }
 
     public void simpanKonfigurasi(String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) throws SQLException {
+        simpanKonfigurasi(null, null, null, null, mataUang, persenBunga, simpananWajib);
+    }
+
+    public void simpanKonfigurasi(String namaKoperasi, String alamat, String noTelepon, String email,
+            String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) throws SQLException {
         pastikanKolomSimpananWajib();
         String sql = """
                 UPDATE pengaturan_koperasi
-                SET mata_uang = ?, persen_bunga = ?, simpanan_wajib = ?
+                SET nama_koperasi = COALESCE(?, nama_koperasi),
+                    alamat        = COALESCE(?, alamat),
+                    no_telepon    = COALESCE(?, no_telepon),
+                    email         = COALESCE(?, email),
+                    mata_uang     = ?,
+                    persen_bunga  = ?,
+                    simpanan_wajib = ?
                 WHERE id_pengaturan = (
                     SELECT id_pengaturan FROM (
                         SELECT id_pengaturan FROM pengaturan_koperasi ORDER BY id_pengaturan LIMIT 1
@@ -44,30 +60,43 @@ public class PengaturanDAO {
                 )
                 """;
 
+        String namaNorm = namaKoperasi == null || namaKoperasi.isBlank() ? null : namaKoperasi;
+        String mataUangNorm = mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang;
+
         try (Connection connection = Koneksi.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang);
-            statement.setBigDecimal(2, persenBunga == null ? BigDecimal.ZERO : persenBunga);
-            statement.setBigDecimal(3, simpananWajib == null ? BigDecimal.ZERO : simpananWajib);
+            statement.setString(1, namaNorm);
+            statement.setString(2, alamat == null || alamat.isBlank() ? null : alamat);
+            statement.setString(3, noTelepon == null || noTelepon.isBlank() ? null : noTelepon);
+            statement.setString(4, email == null || email.isBlank() ? null : email);
+            statement.setString(5, mataUangNorm);
+            statement.setBigDecimal(6, persenBunga == null ? BigDecimal.ZERO : persenBunga);
+            statement.setBigDecimal(7, simpananWajib == null ? BigDecimal.ZERO : simpananWajib);
 
             if (statement.executeUpdate() == 0) {
-                insertDefault(connection, mataUang, persenBunga, simpananWajib);
+                insertDefault(connection, namaKoperasi, alamat, noTelepon, email, mataUang, persenBunga, simpananWajib);
             }
         }
     }
 
-    private void insertDefault(Connection connection, String mataUang,
+    private void insertDefault(Connection connection, String namaKoperasi, String alamat,
+            String noTelepon, String email, String mataUang,
             BigDecimal persenBunga, BigDecimal simpananWajib) throws SQLException {
         String sql = """
                 INSERT INTO pengaturan_koperasi (
-                    nama_koperasi, mata_uang, persen_bunga, simpanan_wajib, tahun_buku
-                ) VALUES ('Koperasi Raya Abadi Saudara', ?, ?, ?, YEAR(CURDATE()))
+                    nama_koperasi, alamat, no_telepon, email,
+                    mata_uang, persen_bunga, simpanan_wajib, tahun_buku
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, YEAR(CURDATE()))
                 """;
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang);
-            statement.setBigDecimal(2, persenBunga == null ? BigDecimal.ZERO : persenBunga);
-            statement.setBigDecimal(3, simpananWajib == null ? BigDecimal.ZERO : simpananWajib);
+            statement.setString(1, namaKoperasi == null || namaKoperasi.isBlank() ? "Koperasi Raya Abadi Saudara" : namaKoperasi);
+            statement.setString(2, alamat);
+            statement.setString(3, noTelepon);
+            statement.setString(4, email);
+            statement.setString(5, mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang);
+            statement.setBigDecimal(6, persenBunga == null ? BigDecimal.ZERO : persenBunga);
+            statement.setBigDecimal(7, simpananWajib == null ? BigDecimal.ZERO : simpananWajib);
             statement.executeUpdate();
         }
     }
@@ -97,15 +126,18 @@ public class PengaturanDAO {
         }
     }
 
-    public record Data(String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) {
+    public record Data(String namaKoperasi, String alamat, String noTelepon, String email,
+                       String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) {
         public Data {
-            mataUang = mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang;
-            persenBunga = persenBunga == null ? BigDecimal.ZERO : persenBunga;
+            namaKoperasi = namaKoperasi == null || namaKoperasi.isBlank() ? "Koperasi Raya Abadi Saudara" : namaKoperasi;
+            mataUang     = mataUang == null || mataUang.isBlank() ? "Rupiah(Rp)" : mataUang;
+            persenBunga  = persenBunga == null ? BigDecimal.ZERO : persenBunga;
             simpananWajib = simpananWajib == null ? BigDecimal.ZERO : simpananWajib;
         }
 
         public static Data defaultData() {
-            return new Data("Rupiah(Rp)", BigDecimal.ZERO, BigDecimal.ZERO);
+            return new Data("Koperasi Raya Abadi Saudara", null, null, null,
+                            "Rupiah(Rp)", BigDecimal.ZERO, BigDecimal.ZERO);
         }
     }
 }

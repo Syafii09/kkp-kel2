@@ -6,6 +6,7 @@ package view;
 
 import dao.LaporanDAO;
 import dao.JasperReportDAO;
+import view.PengaturanSistem;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.io.BufferedWriter;
@@ -15,7 +16,6 @@ import java.io.IOException;
 import java.awt.print.PrinterException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -222,16 +222,25 @@ public class Laporan extends javax.swing.JPanel {
         Bglaporan.add(Rbnma);
         Rbnma.setText("Nama");
 
-        BtPreview.setText("Preview");
+        BtPreview.setBackground(javax.swing.UIManager.getDefaults().getColor("TextPane.selectionBackground"));
+        BtPreview.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        BtPreview.setForeground(new java.awt.Color(255, 255, 255));
+        BtPreview.setText("Pratinjau");
         BtPreview.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 BtPreviewActionPerformed(evt);
             }
         });
 
+        BtCetak.setBackground(javax.swing.UIManager.getDefaults().getColor("TextPane.selectionBackground"));
+        BtCetak.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        BtCetak.setForeground(new java.awt.Color(255, 255, 255));
         BtCetak.setText("Cetak");
 
-        BtExport.setText("Export");
+        BtExport.setBackground(javax.swing.UIManager.getDefaults().getColor("TextPane.selectionBackground"));
+        BtExport.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        BtExport.setForeground(new java.awt.Color(255, 255, 255));
+        BtExport.setText("Ekspor");
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
@@ -305,7 +314,7 @@ public class Laporan extends javax.swing.JPanel {
         PreviewPanel.setLayout(PreviewPanelLayout);
         PreviewPanelLayout.setHorizontalGroup(
             PreviewPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 326, Short.MAX_VALUE)
+            .addGap(0, 316, Short.MAX_VALUE)
         );
         PreviewPanelLayout.setVerticalGroup(
             PreviewPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -854,9 +863,7 @@ public class Laporan extends javax.swing.JPanel {
 
     private String formatRupiah(BigDecimal value) {
         BigDecimal angka = value == null ? BigDecimal.ZERO : value;
-        NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
-        format.setMaximumFractionDigits(0);
-        return format.format(angka);
+        return PengaturanSistem.formatUang(angka);
     }
 
     private String escapeCsv(String value) {

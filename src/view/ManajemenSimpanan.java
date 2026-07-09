@@ -132,7 +132,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         btReset.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btReset.setForeground(new java.awt.Color(255, 255, 255));
         btReset.setIcon(new javax.swing.ImageIcon(getClass().getResource("/resources/icons/undowhite.png"))); // NOI18N
-        btReset.setText("Reset");
+        btReset.setText("Bersihkan");
 
         cbjenis.setEditable(true);
         cbjenis.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "--Pilih--", "Simpanan Wajib", "Simpanan Pokok" }));
@@ -211,7 +211,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         jLabel7.setText("Daftar Simpanan Anggota");
 
         jLabel8.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        jLabel8.setText("Search :");
+        jLabel8.setText("Cari");
 
         tbSimpanan.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         tbSimpanan.setModel(new javax.swing.table.DefaultTableModel(

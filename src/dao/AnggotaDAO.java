@@ -12,19 +12,16 @@ import java.util.List;
 
 public class AnggotaDAO {
 
-    public String generateNoAnggotaBerikutnya() throws SQLException {
-        String sql = """
-                SELECT COALESCE(MAX(CAST(SUBSTRING(no_anggota, 3) AS UNSIGNED)), 0) + 1 AS nomor
-                FROM anggota
-                WHERE no_anggota REGEXP '^A_[0-9]+$'
-                """;
+    private final NomorAnggotaDAO nomorAnggotaDAO = new NomorAnggotaDAO();
 
-        try (Connection connection = Koneksi.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-            int nomor = result.next() ? result.getInt("nomor") : 1;
-            return String.format("A_%03d", nomor);
-        }
+    /** Hanya untuk preview di form — TIDAK mengubah sequence. */
+    public String peekNoAnggotaBerikutnya() throws SQLException {
+        return nomorAnggotaDAO.peekNoAnggotaBerikutnya();
+    }
+
+    /** Increment sequence dan kembalikan nomor baru — panggil saat benar-benar INSERT. */
+    public String generateNoAnggotaBerikutnya() throws SQLException {
+        return nomorAnggotaDAO.ambilNoAnggotaBerikutnya();
     }
 
     public void insert(AnggotaData data) throws SQLException {

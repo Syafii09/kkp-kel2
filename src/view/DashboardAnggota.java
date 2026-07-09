@@ -212,11 +212,12 @@ public class DashboardAnggota extends javax.swing.JFrame {
     }
 
     private void tampilkanTentangAplikasi() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body>"
                 + "<div style='text-align:center'>"
-                + "<h2>Koperasi Raya Abadi Saudara</h2>"
+                + "<h2>" + escapeHtml(nama) + "</h2>"
                 + "<br>"
                 + "<div>Aplikasi desktop untuk membantu pengelolaan data koperasi,</div>"
                 + "<div>mulai dari anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, dan laporan.</div>"
@@ -227,11 +228,12 @@ public class DashboardAnggota extends javax.swing.JFrame {
     }
 
     private void tampilkanAboutTentang() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body>"
                 + "<div style='text-align:center'>"
-                + "<h2 style='margin:0'>Koperasi Raya Abadi Saudara</h2>"
+                + "<h2 style='margin:0'>" + escapeHtml(nama) + "</h2>"
                 + "<div>Version 1.0</div>"
                 + "<br>"
                 + "<h3 style='margin:0'>Developed by</h3>"
@@ -250,12 +252,13 @@ public class DashboardAnggota extends javax.swing.JFrame {
     }
 
     private void tampilkanPrivacyPolicy() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body style='width:420px'>"
                 + "<h2 style='margin:0;text-align:center'>Privacy Policy</h2>"
-                + "<h3 style='margin:6px 0 12px;text-align:center'>Koperasi Raya Abadi Saudara</h3>"
-                + "<p>Koperasi Raya Abadi Saudara is committed to protecting the privacy and confidentiality "
+                + "<h3 style='margin:6px 0 12px;text-align:center'>" + escapeHtml(nama) + "</h3>"
+                + "<p>" + escapeHtml(nama) + " is committed to protecting the privacy and confidentiality "
                 + "of its members and application users. This Privacy Policy explains how personal and financial "
                 + "data is collected, used, stored, and protected within the cooperative management system.</p>"
                 + "<h4 style='margin-bottom:4px'>1. Information We Collect</h4>"
@@ -283,13 +286,14 @@ public class DashboardAnggota extends javax.swing.JFrame {
     }
 
     private void tampilkanTermsOfService() {
+        String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
                 this,
                 "<html><body style='width:420px'>"
                 + "<h2 style='margin:0;text-align:center'>Terms of Service</h2>"
-                + "<h3 style='margin:6px 0 12px;text-align:center'>Koperasi Raya Abadi Saudara</h3>"
+                + "<h3 style='margin:6px 0 12px;text-align:center'>" + escapeHtml(nama) + "</h3>"
                 + "<p>These Terms of Service define the rules and responsibilities for using the cooperative "
-                + "management application of Koperasi Raya Abadi Saudara.</p>"
+                + "management application of " + escapeHtml(nama) + ".</p>"
                 + "<h4 style='margin-bottom:4px'>1. Authorized Use</h4>"
                 + "<p>The application may only be used by authorized users according to their assigned roles "
                 + "and responsibilities within the cooperative.</p>"

@@ -257,7 +257,9 @@ public class FormLengkapiDataDiri extends javax.swing.JFrame {
         taAlamatanggota.setRows(5);
         jScrollPane1.setViewportView(taAlamatanggota);
 
+        btSimpancalonanggota.setBackground(new java.awt.Color(38, 117, 191));
         btSimpancalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btSimpancalonanggota.setForeground(new java.awt.Color(255, 255, 255));
         btSimpancalonanggota.setText("SIMPAN");
         btSimpancalonanggota.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -265,14 +267,18 @@ public class FormLengkapiDataDiri extends javax.swing.JFrame {
             }
         });
 
+        btResetcalonanggota.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
         btResetcalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btResetcalonanggota.setForeground(new java.awt.Color(255, 255, 255));
         btResetcalonanggota.setText("RESET");
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel1.setText("Lengkapi  Data Diri");
 
+        btExitcalonanggota.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
         btExitcalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btExitcalonanggota.setForeground(new java.awt.Color(255, 255, 255));
         btExitcalonanggota.setText("KEMBALI");
 
         jLabel2.setText("No. Anggota");

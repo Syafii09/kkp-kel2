@@ -67,7 +67,7 @@ public class FormPengisian extends javax.swing.JFrame {
         noAnggotaLama = "";
         setTitle("Tambah Anggota");
         jLabel1.setText("IDENTITAS CALON ANGGOTA KOPERASI");
-        btSimpancalonanggota.setText("SIMPAN");
+        btSimpancalonanggota.setText("Simpan");
         tfNoanggotakoperasi.setEditable(false);
         isiNoAnggotaOtomatis();
     }
@@ -76,13 +76,14 @@ public class FormPengisian extends javax.swing.JFrame {
         modeEdit = true;
         setTitle("Edit Anggota");
         jLabel1.setText("EDIT IDENTITAS ANGGOTA KOPERASI");
-        btSimpancalonanggota.setText("UPDATE");
+        btSimpancalonanggota.setText("Perbarui");
         tfNoanggotakoperasi.setEditable(false);
     }
 
     private void isiNoAnggotaOtomatis() {
         try {
-            tfNoanggotakoperasi.setText(anggotaDAO.generateNoAnggotaBerikutnya());
+            // Hanya baca (peek) — TIDAK increment sequence
+            tfNoanggotakoperasi.setText(anggotaDAO.peekNoAnggotaBerikutnya());
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
                     this,
@@ -165,11 +166,10 @@ public class FormPengisian extends javax.swing.JFrame {
     }
 
     private void tambahAnggota() {
-        if (tfNoanggotakoperasi.getText().trim().isEmpty()) {
-            isiNoAnggotaOtomatis();
-        }
-
         try {
+            // Generate nomor baru (consume sequence) TEPAT sebelum INSERT
+            String noAnggotaBaru = anggotaDAO.generateNoAnggotaBerikutnya();
+            tfNoanggotakoperasi.setText(noAnggotaBaru);
             anggotaDAO.insert(buatDataAnggota());
             JOptionPane.showMessageDialog(this, "Data anggota berhasil disimpan.");
             refreshDataInduk();
@@ -394,13 +394,19 @@ public class FormPengisian extends javax.swing.JFrame {
         taAlamatanggota.setRows(5);
         jScrollPane1.setViewportView(taAlamatanggota);
 
+        btSimpancalonanggota.setBackground(new java.awt.Color(38, 117, 191));
         btSimpancalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btSimpancalonanggota.setForeground(new java.awt.Color(255, 255, 255));
         btSimpancalonanggota.setText("SIMPAN");
 
+        btResetcalonanggota.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
         btResetcalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        btResetcalonanggota.setText("RESET");
+        btResetcalonanggota.setForeground(new java.awt.Color(255, 255, 255));
+        btResetcalonanggota.setText("Bersihkan");
 
+        btExitcalonanggota.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
         btExitcalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btExitcalonanggota.setForeground(new java.awt.Color(255, 255, 255));
         btExitcalonanggota.setText("KEMBALI");
 
         jLabel11.setText("NIK");

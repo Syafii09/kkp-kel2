@@ -93,7 +93,7 @@ public class ManajemenAnggota extends javax.swing.JPanel {
         tfSearch.addActionListener(this::tfSearchActionPerformed);
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        jLabel1.setText("Search");
+        jLabel1.setText("Cari");
 
         tbAnggota.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -296,7 +296,7 @@ public class ManajemenAnggota extends javax.swing.JPanel {
         btTambahanggota.addActionListener(this::btTambahanggotaActionPerformed);
 
         btEditanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        btEditanggota.setText("Edit");
+        btEditanggota.setText("Ubah");
 
         btHapusanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btHapusanggota.setText("Hapus");
@@ -305,7 +305,7 @@ public class ManajemenAnggota extends javax.swing.JPanel {
         btcetakanggota.setText("Cetak");
 
         btExportanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        btExportanggota.setText("Export");
+        btExportanggota.setText("Ekspor");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
