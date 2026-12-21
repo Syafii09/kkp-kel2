@@ -15,6 +15,45 @@ import utils.SesiLogin;
 public class SimpananDAO {
     private final DatabaseMigrationDAO migrationDAO = new DatabaseMigrationDAO();
 
+    public record Modal(int id, String nomor, String nama, BigDecimal pokok, BigDecimal wajib) {
+        public BigDecimal total() {
+            return pokok.add(wajib);
+        }
+    }
+
+    // Seperti getSaldoSimpananAnggota, nominal adalah mutasi, saldo adalah saldo berjalan.
+    public List<Modal> getModal(int tahun) throws SQLException {
+        try (Connection db = Koneksi.getConnection()) {
+            return getModal(db, tahun);
+        }
+    }
+
+    List<Modal> getModal(Connection db, int tahun) throws SQLException {
+        String sql = """
+                SELECT a.id_anggota, a.no_anggota, a.nama,
+                    SUM(CASE WHEN j.nama_jenis = 'Simpanan Pokok' THEN s.nominal ELSE 0 END) AS pokok,
+                    SUM(CASE WHEN j.nama_jenis = 'Simpanan Wajib' THEN s.nominal ELSE 0 END) AS wajib
+                FROM anggota a
+                LEFT JOIN simpanan s ON a.id_anggota = s.id_anggota AND s.tanggal <= ?
+                LEFT JOIN jenis_simpanan j ON j.id_jenis_simpanan = s.id_jenis_simpanan
+                GROUP BY a.id_anggota, a.no_anggota, a.nama
+                HAVING pokok <> 0 OR wajib <> 0
+                ORDER BY a.no_anggota
+                """;
+        Date akhir = Date.valueOf(java.time.LocalDate.of(tahun, 12, 31));
+        List<Modal> data = new ArrayList<>();
+        try (PreparedStatement ps = db.prepareStatement(sql)) {
+            ps.setDate(1, akhir);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    data.add(new Modal(rs.getInt(1), rs.getString(2), rs.getString(3),
+                            rs.getBigDecimal(4), rs.getBigDecimal(5)));
+                }
+            }
+        }
+        return data;
+    }
+
     public List<String> getJenisSimpanan() throws SQLException {
         String sql = "SELECT nama_jenis FROM jenis_simpanan ORDER BY id_jenis_simpanan ASC";
 

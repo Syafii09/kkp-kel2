@@ -11,19 +11,36 @@ import java.util.List;
 
 public class TransaksiDAO {
 
+    public boolean delete(long idTransaksi) throws SQLException {
+        try (Connection connection = Koneksi.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "DELETE FROM transaksi WHERE id_transaksi = ?")) {
+            statement.setLong(1, idTransaksi);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     public HasilTransaksi search(String jenis, java.sql.Date tanggal, String search) throws SQLException {
         String sql = """
-                SELECT t.tanggal, t.jenis_transaksi, a.no_anggota, a.nama,
-                       t.debet, t.kredit, t.keterangan
-                FROM transaksi t
-                LEFT JOIN anggota a ON a.id_anggota = t.id_anggota
+                SELECT t.id_transaksi, t.tanggal, t.jenis_transaksi, t.no_anggota, t.nama,
+                       t.debet, t.kredit
+                FROM (
+                    SELECT tr.id_transaksi, tr.tanggal, a.no_anggota, a.nama, tr.debet, tr.kredit,
+                           COALESCE(NULLIF(TRIM(js.nama_jenis), ''), tr.jenis_transaksi) AS jenis_transaksi,
+                           tr.keterangan
+                    FROM transaksi tr
+                    LEFT JOIN anggota a ON a.id_anggota = tr.id_anggota
+                    LEFT JOIN simpanan s ON tr.jenis_transaksi = 'Simpanan'
+                        AND tr.referensi_tabel = 'simpanan' AND s.id_simpanan = tr.referensi_id
+                    LEFT JOIN jenis_simpanan js ON js.id_jenis_simpanan = s.id_jenis_simpanan
+                ) t
                 WHERE (? = '- Semua -' OR t.jenis_transaksi = ?)
                   AND (? IS NULL OR DATE(t.tanggal) = ?)
                   AND (
                     ? = ''
                     OR t.jenis_transaksi LIKE ?
-                    OR COALESCE(a.no_anggota, '') LIKE ?
-                    OR COALESCE(a.nama, '') LIKE ?
+                    OR COALESCE(t.no_anggota, '') LIKE ?
+                    OR COALESCE(t.nama, '') LIKE ?
                     OR COALESCE(t.keterangan, '') LIKE ?
                     OR CAST(t.tanggal AS CHAR) LIKE ?
                   )
@@ -57,13 +74,13 @@ public class TransaksiDAO {
                     totalKredit = totalKredit.add(kredit);
 
                     rows.add(new TransaksiRow(
+                            result.getLong("id_transaksi"),
                             result.getTimestamp("tanggal"),
                             result.getString("jenis_transaksi"),
                             result.getString("no_anggota"),
                             result.getString("nama"),
                             debet,
-                            kredit,
-                            result.getString("keterangan")
+                            kredit
                     ));
                 }
             }
@@ -80,13 +97,13 @@ public class TransaksiDAO {
     }
 
     public record TransaksiRow(
+            long idTransaksi,
             java.sql.Timestamp tanggal,
             String jenisTransaksi,
             String noAnggota,
             String nama,
             BigDecimal debet,
-            BigDecimal kredit,
-            String keterangan
+            BigDecimal kredit
     ) {
     }
 }

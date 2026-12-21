@@ -35,7 +35,7 @@ public class PinjamanDAO {
     }
 
     public void insert(String noAnggota, BigDecimal jumlahPinjaman, int tenor,
-            BigDecimal bungaPersen, BigDecimal angsuranPerBulan, String tujuan) throws SQLException {
+            BigDecimal bungaPersen, BigDecimal angsuranPerBulan, String keterangan, String jaminan) throws SQLException {
         try (Connection connection = Koneksi.getConnection()) {
             migrationDAO.pastikanKolomPetugasTransaksi(connection);
             connection.setAutoCommit(false);
@@ -44,8 +44,17 @@ public class PinjamanDAO {
                 int idAnggota = getIdAnggota(connection, noAnggota);
                 String noPinjaman = buatNoPinjaman(connection);
                 int idPinjaman = insertPinjaman(connection, noPinjaman, idAnggota, jumlahPinjaman, tenor,
-                        bungaPersen, angsuranPerBulan, tujuan);
-                insertTransaksiPinjaman(connection, idAnggota, idPinjaman, jumlahPinjaman, tujuan);
+                        bungaPersen, angsuranPerBulan, keterangan);
+                if (jaminan != null) {
+                    try (PreparedStatement agunan = connection.prepareStatement(
+                            "INSERT INTO agunan (id_pinjaman, jenis_agunan, tanggal, deskripsi) VALUES (?, ?, CURDATE(), ?)")) {
+                        agunan.setInt(1, idPinjaman);
+                        agunan.setString(2, jaminan);
+                        agunan.setString(3, keterangan);
+                        agunan.executeUpdate();
+                    }
+                }
+                insertTransaksiPinjaman(connection, idAnggota, idPinjaman, jumlahPinjaman, keterangan);
                 connection.commit();
             } catch (SQLException | RuntimeException ex) {
                 connection.rollback();

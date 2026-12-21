@@ -204,30 +204,15 @@ ORDER BY $P!{ORDER_SIMPANAN};]]>
 	</columnFooter>
 	<pageFooter>
 		<band height="117" splitType="Stretch">
-			<textField pattern="EEEEE dd MMMMM yyyy">
-				<reportElement x="440" y="0" width="115" height="20" uuid="3004aeee-9034-4002-9051-07e46ac8941d"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			<textField>
+				<reportElement x="222" y="97" width="100" height="20" uuid="7c6bf245-3c48-4503-bd53-75e28fdef1b1"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA["Halaman " + $V{PAGE_NUMBER}]]></textFieldExpression>
 			</textField>
-			<staticText>
-				<reportElement x="403" y="0" width="37" height="20" uuid="8fee304d-7c32-45c8-a68d-11d8b2dc1911"/>
-				<textElement verticalAlignment="Middle"/>
-				<text><![CDATA[Jakarta, ]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="403" y="77" width="152" height="20" uuid="31965137-5216-48c3-b401-118ca20ae36c"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle"/>
-				<text><![CDATA[( 		)]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="403" y="97" width="152" height="20" uuid="8fa23e2e-aa88-4344-aa1b-a3ea7a7f49a2"/>
-				<textElement textAlignment="Center" verticalAlignment="Top"/>
-				<text><![CDATA[Penanggung Jawab]]></text>
-			</staticText>
 		</band>
 	</pageFooter>
 	<summary>
-		<band height="20" splitType="Stretch">
+		<band height="169" splitType="Stretch">
 			<rectangle>
 				<reportElement x="100" y="0" width="455" height="20" uuid="feaf22b2-c3a2-4cda-8857-763c3d0c80de"/>
 			</rectangle>
@@ -244,6 +229,26 @@ ORDER BY $P!{ORDER_SIMPANAN};]]>
 				<textElement verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($V{Total})]]></textFieldExpression>
 			</textField>
+			<textField pattern="EEEEE dd MMMMM yyyy">
+				<reportElement x="440" y="52" width="115" height="20" uuid="3004aeee-9034-4002-9051-07e46ac8941d"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle"/>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="403" y="52" width="37" height="20" uuid="8fee304d-7c32-45c8-a68d-11d8b2dc1911"/>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[Jakarta, ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="403" y="129" width="152" height="20" uuid="31965137-5216-48c3-b401-118ca20ae36c"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle"/>
+				<text><![CDATA[( 		)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="403" y="149" width="152" height="20" uuid="8fa23e2e-aa88-4344-aa1b-a3ea7a7f49a2"/>
+				<textElement textAlignment="Center" verticalAlignment="Top"/>
+				<text><![CDATA[Fajar Alamsyah]]></text>
+			</staticText>
 		</band>
 	</summary>
 </jasperReport>

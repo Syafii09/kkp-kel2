@@ -59,7 +59,7 @@ public final class PengaturanSistem {
 
     public static String formatUang(BigDecimal value, String mataUang) {
         BigDecimal angka = value == null ? BigDecimal.ZERO : value;
-        NumberFormat format = NumberFormat.getNumberInstance(new Locale("id", "ID"));
+        NumberFormat format = NumberFormat.getNumberInstance(Locale.of("id", "ID"));
         format.setMaximumFractionDigits(0);
 
         String prefix = switch (mataUang == null ? "" : mataUang) {

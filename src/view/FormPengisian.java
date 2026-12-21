@@ -29,6 +29,7 @@ public class FormPengisian extends javax.swing.JFrame {
      */
     public FormPengisian() {
         initComponents();
+        getContentPane().setBackground(new java.awt.Color(241, 245, 249));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         btSimpancalonanggota.addActionListener(e -> simpanAnggota());
@@ -361,6 +362,7 @@ public class FormPengisian extends javax.swing.JFrame {
         jLabel10.setText("jLabel10");
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setBackground(new java.awt.Color(241, 245, 249));
         setUndecorated(true);
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
@@ -394,20 +396,22 @@ public class FormPengisian extends javax.swing.JFrame {
         taAlamatanggota.setRows(5);
         jScrollPane1.setViewportView(taAlamatanggota);
 
-        btSimpancalonanggota.setBackground(new java.awt.Color(38, 117, 191));
+        btSimpancalonanggota.setBackground(new java.awt.Color(0, 102, 255));
         btSimpancalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btSimpancalonanggota.setForeground(new java.awt.Color(255, 255, 255));
-        btSimpancalonanggota.setText("SIMPAN");
+        btSimpancalonanggota.setText("Save");
+        btSimpancalonanggota.addActionListener(this::btSimpancalonanggotaActionPerformed);
 
-        btResetcalonanggota.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
+        btResetcalonanggota.setBackground(new java.awt.Color(0, 102, 255));
         btResetcalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btResetcalonanggota.setForeground(new java.awt.Color(255, 255, 255));
-        btResetcalonanggota.setText("Bersihkan");
+        btResetcalonanggota.setText("Reset");
 
-        btExitcalonanggota.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
+        btExitcalonanggota.setBackground(new java.awt.Color(0, 102, 255));
         btExitcalonanggota.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btExitcalonanggota.setForeground(new java.awt.Color(255, 255, 255));
-        btExitcalonanggota.setText("KEMBALI");
+        btExitcalonanggota.setText("Back");
+        btExitcalonanggota.addActionListener(this::btExitcalonanggotaActionPerformed);
 
         jLabel11.setText("NIK");
 
@@ -544,6 +548,14 @@ public class FormPengisian extends javax.swing.JFrame {
     private void rbotherActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbotherActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_rbotherActionPerformed
+
+    private void btExitcalonanggotaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btExitcalonanggotaActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btExitcalonanggotaActionPerformed
+
+    private void btSimpancalonanggotaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btSimpancalonanggotaActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btSimpancalonanggotaActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.ButtonGroup bgJenkelanggota;

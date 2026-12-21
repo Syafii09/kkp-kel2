@@ -17,6 +17,7 @@ public class ProfileKoperasi extends javax.swing.JFrame {
      */
     public ProfileKoperasi() {
         initComponents();
+        getContentPane().setBackground(new java.awt.Color(241, 245, 249));
         muatDataKoperasi();
         BtClose.addActionListener(e -> dispose());
     }
@@ -61,6 +62,8 @@ public class ProfileKoperasi extends javax.swing.JFrame {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setResizable(false);
+
+        jPanel1.setOpaque(false);
 
         jpPerusahaan.setOpaque(false);
 
@@ -178,7 +181,7 @@ public class ProfileKoperasi extends javax.swing.JFrame {
                 .addContainerGap())
         );
 
-        BtClose.setText("Tutup");
+        BtClose.setText("Close");
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
@@ -212,6 +215,8 @@ public class ProfileKoperasi extends javax.swing.JFrame {
                 .addComponent(BtClose)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
+
+        logo1.setOpaque(false);
 
         javax.swing.GroupLayout logo1Layout = new javax.swing.GroupLayout(logo1);
         logo1.setLayout(logo1Layout);

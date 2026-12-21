@@ -16,11 +16,6 @@
             <Property name="text" type="java.lang.String" value="Menu"/>
           </Properties>
         </Menu>
-        <Menu class="javax.swing.JMenu" name="jmview">
-          <Properties>
-            <Property name="text" type="java.lang.String" value="View"/>
-          </Properties>
-        </Menu>
         <Menu class="javax.swing.JMenu" name="jmhelp">
           <Properties>
             <Property name="text" type="java.lang.String" value="Help"/>

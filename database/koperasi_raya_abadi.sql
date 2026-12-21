@@ -89,24 +89,23 @@ CREATE TABLE `angsuran` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `groups`
+-- Table structure for table `roles`
 --
 
-CREATE TABLE `groups` (
-  `id_group` int(11) NOT NULL,
-  `nama_group` varchar(50) NOT NULL,
+CREATE TABLE `roles` (
+  `id_role` int(11) NOT NULL,
+  `nama_role` varchar(50) NOT NULL,
   `deskripsi` varchar(255) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
--- Dumping data for table `groups`
+-- Dumping data for table `roles`
 --
 
-INSERT INTO `groups` (`id_group`, `nama_group`, `deskripsi`, `created_at`) VALUES
-(1, 'Super Admin', 'Akses penuh ke seluruh menu', '2026-05-23 22:57:00'),
-(2, 'Pengguna', 'Akses operasional terbatas', '2026-05-23 22:57:00'),
-(3, 'Admin', 'Akses administrasi dan pengelolaan data', '2026-06-03 00:00:00');
+INSERT INTO `roles` (`id_role`, `nama_role`, `deskripsi`, `created_at`) VALUES
+(1, 'Admin', 'Akses administrasi dan pengelolaan data', '2026-06-03 00:00:00'),
+(2, 'Pengguna', 'Akses operasional terbatas', '2026-05-23 22:57:00');
 
 -- --------------------------------------------------------
 
@@ -239,7 +238,7 @@ CREATE TABLE `transaksi` (
 
 CREATE TABLE `users` (
   `id_user` int(11) NOT NULL,
-  `id_group` int(11) NOT NULL,
+  `id_role` int(11) NOT NULL,
   `id_anggota` int(11) DEFAULT NULL,
   `nama` varchar(100) NOT NULL,
   `email` varchar(100) NOT NULL,
@@ -254,7 +253,7 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id_user`, `id_group`, `id_anggota`, `nama`, `email`, `jabatan`, `password_hash`, `status`, `created_at`, `updated_at`) VALUES
+INSERT INTO `users` (`id_user`, `id_role`, `id_anggota`, `nama`, `email`, `jabatan`, `password_hash`, `status`, `created_at`, `updated_at`) VALUES
 (1, 1, NULL, 'admin', 'admin@klp2.com', 'Ketua Koperasi', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 'Aktif', '2026-05-23 22:57:00', NULL),
 (2, 2, NULL, 'user', 'user@example.com', 'Staff', '04f8996da763b7a969b1028ee3007569eaf3a635486ddab211d512c85b9df8fb', 'Aktif', '2026-05-24 03:01:32', NULL);
 
@@ -353,11 +352,11 @@ ALTER TABLE `angsuran`
   ADD UNIQUE KEY `uq_angsuran_pinjaman_ke` (`id_pinjaman`,`angsuran_ke`);
 
 --
--- Indexes for table `groups`
+-- Indexes for table `roles`
 --
-ALTER TABLE `groups`
-  ADD PRIMARY KEY (`id_group`),
-  ADD UNIQUE KEY `nama_group` (`nama_group`);
+ALTER TABLE `roles`
+  ADD PRIMARY KEY (`id_role`),
+  ADD UNIQUE KEY `nama_role` (`nama_role`);
 
 --
 -- Indexes for table `jenis_simpanan`
@@ -409,7 +408,7 @@ ALTER TABLE `transaksi`
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id_user`),
   ADD UNIQUE KEY `email` (`email`),
-  ADD KEY `fk_users_group` (`id_group`),
+  ADD KEY `fk_users_role` (`id_role`),
   ADD KEY `fk_users_anggota` (`id_anggota`);
 
 --
@@ -435,10 +434,10 @@ ALTER TABLE `angsuran`
   MODIFY `id_angsuran` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `groups`
+-- AUTO_INCREMENT for table `roles`
 --
-ALTER TABLE `groups`
-  MODIFY `id_group` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+ALTER TABLE `roles`
+  MODIFY `id_role` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `jenis_simpanan`
@@ -529,7 +528,7 @@ ALTER TABLE `transaksi`
 --
 ALTER TABLE `users`
   ADD CONSTRAINT `fk_users_anggota` FOREIGN KEY (`id_anggota`) REFERENCES `anggota` (`id_anggota`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_users_group` FOREIGN KEY (`id_group`) REFERENCES `groups` (`id_group`) ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_users_role` FOREIGN KEY (`id_role`) REFERENCES `roles` (`id_role`) ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

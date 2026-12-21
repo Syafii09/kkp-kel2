@@ -57,6 +57,9 @@
   </Layout>
   <SubComponents>
     <Container class="javax.swing.JPanel" name="jPanel1">
+      <Properties>
+        <Property name="opaque" type="boolean" value="false"/>
+      </Properties>
 
       <Layout>
         <DimensionLayout dim="0">
@@ -295,12 +298,15 @@
         </Container>
         <Component class="javax.swing.JButton" name="BtClose">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Tutup"/>
+            <Property name="text" type="java.lang.String" value="Close"/>
           </Properties>
         </Component>
       </SubComponents>
     </Container>
     <Container class="utils.Logo" name="logo1">
+      <Properties>
+        <Property name="opaque" type="boolean" value="false"/>
+      </Properties>
 
       <Layout>
         <DimensionLayout dim="0">

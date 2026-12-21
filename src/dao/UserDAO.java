@@ -15,9 +15,9 @@ public class UserDAO {
 
     public LoginResult login(String akun, String password) throws SQLException {
         String sql = """
-                SELECT u.id_user, u.id_anggota, u.nama, g.nama_group, a.status AS status_anggota
+                SELECT u.id_user, u.id_anggota, u.nama, r.nama_role, a.status AS status_anggota
                 FROM users u
-                JOIN groups g ON g.id_group = u.id_group
+                JOIN roles r ON r.id_role = u.id_role
                 LEFT JOIN anggota a ON a.id_anggota = u.id_anggota
                 WHERE (u.email = ? OR u.nama = ?)
                   AND u.password_hash = SHA2(?, 256)
@@ -25,34 +25,36 @@ public class UserDAO {
                 LIMIT 1
                 """;
 
-        try (Connection connection = Koneksi.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, akun);
-            statement.setString(2, akun);
-            statement.setString(3, password);
+        try (Connection connection = Koneksi.getConnection()) {
+            pastikanTabelRoles(connection);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, akun);
+                statement.setString(2, akun);
+                statement.setString(3, password);
 
-            try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) {
-                    return null;
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        return null;
+                    }
+
+                    Integer idUser = result.getInt("id_user");
+                    if (result.wasNull()) {
+                        idUser = null;
+                    }
+
+                    Integer idAnggota = result.getInt("id_anggota");
+                    if (result.wasNull()) {
+                        idAnggota = null;
+                    }
+
+                    return new LoginResult(
+                            idUser,
+                            idAnggota,
+                            result.getString("nama"),
+                            result.getString("nama_role"),
+                            result.getString("status_anggota")
+                    );
                 }
-
-                Integer idUser = result.getInt("id_user");
-                if (result.wasNull()) {
-                    idUser = null;
-                }
-
-                Integer idAnggota = result.getInt("id_anggota");
-                if (result.wasNull()) {
-                    idAnggota = null;
-                }
-
-                return new LoginResult(
-                        idUser,
-                        idAnggota,
-                        result.getString("nama"),
-                        result.getString("nama_group"),
-                        result.getString("status_anggota")
-                );
             }
         }
     }
@@ -66,10 +68,10 @@ public class UserDAO {
             connection.setAutoCommit(false);
 
             try {
-                int idGroup = getIdGroup(connection, "Pengguna");
+                int idRole = getIdRole(connection, "Pengguna");
                 String noAnggota = nomorAnggotaDAO.ambilNoAnggotaBerikutnya(connection);
                 int idAnggota = insertAnggotaSignup(connection, noAnggota, nama);
-                int inserted = insertUserSignup(connection, idGroup, idAnggota, nama, email, password);
+                int inserted = insertUserSignup(connection, idRole, idAnggota, nama, email, password);
                 connection.commit();
                 return inserted;
             } catch (SQLException | RuntimeException ex) {
@@ -93,8 +95,8 @@ public class UserDAO {
 
             try {
                 AnggotaSignupInfo info = verifikasiAnggotaUntukSignup(connection, noAnggota, namaCocok);
-                int idGroup = getIdGroup(connection, "Pengguna");
-                insertUserSignup(connection, idGroup, info.idAnggota(), info.nama(), email, password);
+                int idRole = getIdRole(connection, "Pengguna");
+                insertUserSignup(connection, idRole, info.idAnggota(), info.nama(), email, password);
                 connection.commit();
             } catch (SQLException | RuntimeException ex) {
                 connection.rollback();
@@ -145,17 +147,22 @@ public class UserDAO {
 
     public record AnggotaSignupInfo(int idAnggota, String nama, String status) {}
 
-    private int getIdGroup(Connection connection, String namaGroup) throws SQLException {
-        String sql = "SELECT id_group FROM groups WHERE nama_group = ? LIMIT 1";
+    public int getIdRole(Connection connection, String namaRole) throws SQLException {
+        pastikanTabelRoles(connection);
+        String sql = "SELECT id_role FROM roles WHERE nama_role = ? LIMIT 1";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, namaGroup);
+            statement.setString(1, namaRole);
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    return result.getInt("id_group");
+                    return result.getInt("id_role");
                 }
             }
         }
-        throw new SQLException("Group " + namaGroup + " belum tersedia di database.");
+        throw new SQLException("Role " + namaRole + " belum tersedia di database.");
+    }
+
+    private int getIdGroup(Connection connection, String namaGroup) throws SQLException {
+        return getIdRole(connection, namaGroup);
     }
 
     private int insertAnggotaSignup(Connection connection, String noAnggota, String nama) throws SQLException {
@@ -178,16 +185,17 @@ public class UserDAO {
         throw new SQLException("Gagal membuat data anggota.");
     }
 
-    private int insertUserSignup(Connection connection, int idGroup, int idAnggota, String nama, String email, String password)
+    private int insertUserSignup(Connection connection, int idRole, int idAnggota, String nama, String email, String password)
             throws SQLException {
+        pastikanTabelRoles(connection);
         pastikanKolomJabatan(connection);
         String sql = """
-                INSERT INTO users (id_group, id_anggota, nama, email, password_hash, status, jabatan)
+                INSERT INTO users (id_role, id_anggota, nama, email, password_hash, status, jabatan)
                 VALUES (?, ?, ?, ?, SHA2(?, 256), 'Aktif', ?)
                 """;
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, idGroup);
+            statement.setInt(1, idRole);
             statement.setInt(2, idAnggota);
             statement.setString(3, nama);
             statement.setString(4, email);
@@ -198,76 +206,88 @@ public class UserDAO {
     }
 
     public void pastikanRoleDefault() throws SQLException {
-        String sql = """
-                INSERT IGNORE INTO groups (nama_group, deskripsi)
-                VALUES
-                  ('Super Admin', 'Akses penuh ke seluruh menu'),
-                  ('Admin', 'Akses administrasi dan pengelolaan data'),
-                  ('Pengguna', 'Akses pengguna atau anggota koperasi')
-                """;
+        try (Connection connection = Koneksi.getConnection()) {
+            pastikanTabelRoles(connection);
+            String sql = """
+                    INSERT IGNORE INTO roles (nama_role, deskripsi)
+                    VALUES
+                      ('Admin', 'Akses administrasi dan pengelolaan data'),
+                      ('Pengguna', 'Akses pengguna atau anggota koperasi')
+                    """;
 
-        try (Connection connection = Koneksi.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.executeUpdate();
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.executeUpdate();
+            }
+
+            try (PreparedStatement statement = connection.prepareStatement("DELETE FROM roles WHERE nama_role = 'Super Admin'")) {
+                statement.executeUpdate();
+            }
         }
     }
 
     public List<RoleData> getRoles() throws SQLException {
         String sql = """
-                SELECT id_group, nama_group
-                FROM groups
-                ORDER BY FIELD(nama_group, 'Super Admin', 'Admin', 'Pengguna'), nama_group
+                SELECT id_role, nama_role
+                FROM roles
+                ORDER BY FIELD(nama_role, 'Admin', 'Pengguna'), nama_role
                 """;
 
-        try (Connection connection = Koneksi.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-            List<RoleData> data = new ArrayList<>();
-            while (result.next()) {
-                data.add(new RoleData(result.getInt("id_group"), result.getString("nama_group")));
+        try (Connection connection = Koneksi.getConnection()) {
+            pastikanTabelRoles(connection);
+            try (PreparedStatement statement = connection.prepareStatement(sql);
+                 ResultSet result = statement.executeQuery()) {
+                List<RoleData> data = new ArrayList<>();
+                while (result.next()) {
+                    data.add(new RoleData(result.getInt("id_role"), result.getString("nama_role")));
+                }
+                return data;
             }
-            return data;
         }
     }
 
     public List<UserData> getUsersByGroup(Integer idGroup) throws SQLException {
+        return getUsersByRole(idGroup);
+    }
+
+    public List<UserData> getUsersByRole(Integer idRole) throws SQLException {
         String sql = """
                 SELECT u.id_user, u.nama, u.email, a.no_anggota, u.jabatan,
-                       g.nama_group, u.status, u.created_at
+                       r.nama_role, u.status, u.created_at
                 FROM users u
-                JOIN groups g ON g.id_group = u.id_group
+                JOIN roles r ON r.id_role = u.id_role
                 LEFT JOIN anggota a ON a.id_anggota = u.id_anggota
-                WHERE ? IS NULL OR g.id_group = ?
-                ORDER BY g.nama_group, u.nama
+                WHERE ? IS NULL OR r.id_role = ?
+                ORDER BY r.nama_role, u.nama
                 """;
 
         try (Connection connection = Koneksi.getConnection()) {
+            pastikanTabelRoles(connection);
             pastikanKolomJabatan(connection);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            if (idGroup == null) {
-                statement.setNull(1, java.sql.Types.INTEGER);
-                statement.setNull(2, java.sql.Types.INTEGER);
-            } else {
-                statement.setInt(1, idGroup);
-                statement.setInt(2, idGroup);
-            }
-
-            try (ResultSet result = statement.executeQuery()) {
-                List<UserData> data = new ArrayList<>();
-                while (result.next()) {
-                    data.add(new UserData(
-                            result.getInt("id_user"),
-                            result.getString("nama"),
-                            result.getString("email"),
-                            result.getString("no_anggota"),
-                            result.getString("jabatan"),
-                            result.getString("nama_group"),
-                            result.getString("status"),
-                            result.getTimestamp("created_at")
-                    ));
+                if (idRole == null) {
+                    statement.setNull(1, java.sql.Types.INTEGER);
+                    statement.setNull(2, java.sql.Types.INTEGER);
+                } else {
+                    statement.setInt(1, idRole);
+                    statement.setInt(2, idRole);
                 }
-                return data;
-            }
+
+                try (ResultSet result = statement.executeQuery()) {
+                    List<UserData> data = new ArrayList<>();
+                    while (result.next()) {
+                        data.add(new UserData(
+                                result.getInt("id_user"),
+                                result.getString("nama"),
+                                result.getString("email"),
+                                result.getString("no_anggota"),
+                                result.getString("jabatan"),
+                                result.getString("nama_role"),
+                                result.getString("status"),
+                                result.getTimestamp("created_at")
+                        ));
+                    }
+                    return data;
+                }
             }
         }
     }
@@ -313,47 +333,49 @@ public class UserDAO {
         }
     }
 
-    public void insert(String nama, String email, String password, int idGroup, Integer idAnggota, String jabatan) throws SQLException {
+    public void insert(String nama, String email, String password, int idRole, Integer idAnggota, String jabatan) throws SQLException {
         String sql = """
-                INSERT INTO users (id_group, id_anggota, nama, email, password_hash, status, jabatan)
+                INSERT INTO users (id_role, id_anggota, nama, email, password_hash, status, jabatan)
                 VALUES (?, ?, ?, ?, SHA2(?, 256), 'Aktif', ?)
                 """;
 
         try (Connection connection = Koneksi.getConnection()) {
+            pastikanTabelRoles(connection);
             pastikanKolomJabatan(connection);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, idGroup);
-            setNullableInt(statement, 2, idAnggota);
-            statement.setString(3, nama);
-            statement.setString(4, email);
-            statement.setString(5, password);
-            statement.setString(6, kosongJadiNull(jabatan));
-            statement.executeUpdate();
+                statement.setInt(1, idRole);
+                setNullableInt(statement, 2, idAnggota);
+                statement.setString(3, nama);
+                statement.setString(4, email);
+                statement.setString(5, password);
+                statement.setString(6, kosongJadiNull(jabatan));
+                statement.executeUpdate();
             }
         }
     }
 
-    public void update(int idUser, String nama, String email, String password, int idGroup, Integer idAnggota, String jabatan)
+    public void update(int idUser, String nama, String email, String password, int idRole, Integer idAnggota, String jabatan)
             throws SQLException {
         String sql = password == null || password.isEmpty()
-                ? "UPDATE users SET id_group = ?, id_anggota = ?, nama = ?, email = ?, jabatan = ? WHERE id_user = ?"
-                : "UPDATE users SET id_group = ?, id_anggota = ?, nama = ?, email = ?, jabatan = ?, password_hash = SHA2(?, 256) WHERE id_user = ?";
+                ? "UPDATE users SET id_role = ?, id_anggota = ?, nama = ?, email = ?, jabatan = ? WHERE id_user = ?"
+                : "UPDATE users SET id_role = ?, id_anggota = ?, nama = ?, email = ?, jabatan = ?, password_hash = SHA2(?, 256) WHERE id_user = ?";
 
         try (Connection connection = Koneksi.getConnection()) {
+            pastikanTabelRoles(connection);
             pastikanKolomJabatan(connection);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, idGroup);
-            setNullableInt(statement, 2, idAnggota);
-            statement.setString(3, nama);
-            statement.setString(4, email);
-            statement.setString(5, kosongJadiNull(jabatan));
-            if (password == null || password.isEmpty()) {
-                statement.setInt(6, idUser);
-            } else {
-                statement.setString(6, password);
-                statement.setInt(7, idUser);
-            }
-            statement.executeUpdate();
+                statement.setInt(1, idRole);
+                setNullableInt(statement, 2, idAnggota);
+                statement.setString(3, nama);
+                statement.setString(4, email);
+                statement.setString(5, kosongJadiNull(jabatan));
+                if (password == null || password.isEmpty()) {
+                    statement.setInt(6, idUser);
+                } else {
+                    statement.setString(6, password);
+                    statement.setInt(7, idUser);
+                }
+                statement.executeUpdate();
             }
         }
     }
@@ -373,6 +395,113 @@ public class UserDAO {
             return;
         }
         statement.setInt(index, value);
+    }
+
+    public void pastikanTabelRoles(Connection connection) throws SQLException {
+        boolean tabelGroupsAda = cekTabelAda(connection, "groups");
+        boolean tabelRolesAda = cekTabelAda(connection, "roles");
+
+        if (tabelGroupsAda && !tabelRolesAda) {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("""
+                    INSERT IGNORE INTO groups (nama_group, deskripsi)
+                    VALUES 
+                      ('Admin', 'Akses administrasi dan pengelolaan data'),
+                      ('Pengguna', 'Akses pengguna atau anggota koperasi')
+                """);
+
+                statement.executeUpdate("""
+                    UPDATE users 
+                    SET id_group = (SELECT id_group FROM groups WHERE nama_group = 'Admin' LIMIT 1)
+                    WHERE id_group = (SELECT id_group FROM groups WHERE nama_group = 'Super Admin' LIMIT 1)
+                """);
+                statement.executeUpdate("DELETE FROM groups WHERE nama_group = 'Super Admin'");
+
+                try {
+                    statement.executeUpdate("ALTER TABLE users DROP FOREIGN KEY fk_users_group");
+                } catch (SQLException ignored) {
+                }
+
+                statement.executeUpdate("RENAME TABLE groups TO roles");
+            }
+            tabelRolesAda = true;
+        }
+
+        if (tabelRolesAda) {
+            try (Statement statement = connection.createStatement()) {
+                if (cekKolomAda(connection, "roles", "id_group")) {
+                    statement.executeUpdate("ALTER TABLE roles CHANGE COLUMN id_group id_role INT(11) NOT NULL AUTO_INCREMENT");
+                }
+                if (cekKolomAda(connection, "roles", "nama_group")) {
+                    statement.executeUpdate("ALTER TABLE roles CHANGE COLUMN nama_group nama_role VARCHAR(50) NOT NULL");
+                }
+
+                statement.executeUpdate("""
+                    INSERT IGNORE INTO roles (nama_role, deskripsi)
+                    VALUES 
+                      ('Admin', 'Akses administrasi dan pengelolaan data'),
+                      ('Pengguna', 'Akses pengguna atau anggota koperasi')
+                """);
+
+                if (cekKolomAda(connection, "users", "id_group")) {
+                    statement.executeUpdate("""
+                        UPDATE users 
+                        SET id_group = (SELECT id_role FROM roles WHERE nama_role = 'Admin' LIMIT 1)
+                        WHERE id_group = (SELECT id_role FROM roles WHERE nama_role = 'Super Admin' LIMIT 1)
+                    """);
+                } else if (cekKolomAda(connection, "users", "id_role")) {
+                    statement.executeUpdate("""
+                        UPDATE users 
+                        SET id_role = (SELECT id_role FROM roles WHERE nama_role = 'Admin' LIMIT 1)
+                        WHERE id_role = (SELECT id_role FROM roles WHERE nama_role = 'Super Admin' LIMIT 1)
+                    """);
+                }
+                statement.executeUpdate("DELETE FROM roles WHERE nama_role = 'Super Admin'");
+
+                if (cekKolomAda(connection, "users", "id_group")) {
+                    statement.executeUpdate("ALTER TABLE users CHANGE COLUMN id_group id_role INT(11) NOT NULL");
+                }
+
+                if (!cekForeignKeyAda(connection, "users", "fk_users_role")) {
+                    try {
+                        statement.executeUpdate("ALTER TABLE users ADD CONSTRAINT fk_users_role FOREIGN KEY (id_role) REFERENCES roles (id_role) ON UPDATE CASCADE");
+                    } catch (SQLException ignored) {
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean cekTabelAda(Connection connection, String tableName) throws SQLException {
+        String sql = "SELECT COUNT(*) AS jumlah FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setString(1, tableName);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() && rs.getInt("jumlah") > 0;
+            }
+        }
+    }
+
+    private boolean cekKolomAda(Connection connection, String tableName, String columnName) throws SQLException {
+        String sql = "SELECT COUNT(*) AS jumlah FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setString(1, tableName);
+            stmt.setString(2, columnName);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() && rs.getInt("jumlah") > 0;
+            }
+        }
+    }
+
+    private boolean cekForeignKeyAda(Connection connection, String tableName, String constraintName) throws SQLException {
+        String sql = "SELECT COUNT(*) AS jumlah FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setString(1, tableName);
+            stmt.setString(2, constraintName);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() && rs.getInt("jumlah") > 0;
+            }
+        }
     }
 
     private void pastikanKolomJabatan(Connection connection) throws SQLException {
@@ -401,13 +530,26 @@ public class UserDAO {
     }
 
     public record LoginResult(Integer idUser, Integer idAnggota, String nama, String group, String statusAnggota) {
+        public String role() {
+            return group;
+        }
     }
 
-    public record RoleData(int idGroup, String namaGroup) {
+    public record RoleData(int idRole, String namaRole) {
+        public int idGroup() {
+            return idRole;
+        }
+
+        public String namaGroup() {
+            return namaRole;
+        }
     }
 
     public record UserData(int idUser, String nama, String email, String noAnggota, String jabatan,
-                           String namaGroup, String status, java.sql.Timestamp createdAt) {
+                           String namaRole, String status, java.sql.Timestamp createdAt) {
+        public String namaGroup() {
+            return namaRole;
+        }
     }
 
     public record AnggotaUserPilihan(int idAnggota, String noAnggota, String nama, String status) {

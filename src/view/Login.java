@@ -4,10 +4,10 @@
  */
 package view;
 
+import dao.UserDAO;
 import java.sql.SQLException;
 import java.util.prefs.Preferences;
 import javax.swing.JOptionPane;
-import dao.UserDAO;
 import utils.SesiLogin;
 
 /**
@@ -27,8 +27,10 @@ public class Login extends javax.swing.JFrame {
      * Creates new form Login
      */
     public Login() {
+        // Terapkan tema FlatLaf sebelum komponen diinisialisasi agar styling UI langsung terpasang.
         applyLookAndFeel();
         initComponents();
+        getContentPane().setBackground(new java.awt.Color(241, 245, 249));
         pfPassword.setText("");
         pfpw.setText("");
         pfconfirmpw.setText("");
@@ -41,6 +43,8 @@ public class Login extends javax.swing.JFrame {
     }
 
     private void setupPlaceholder() {
+        // Manfaatkan FlatLaf ClientProperty untuk menampilkan teks petunjuk (placeholder)
+        // dan tombol reveal/sembunyikan password bawaan FlatLaf tanpa komponen tambahan.
         jTextField1.setText("");
         jTextField1.putClientProperty("JTextField.placeholderText", "Email atau nama");
         pfPassword.putClientProperty("JTextField.placeholderText", "Password");
@@ -54,6 +58,8 @@ public class Login extends javax.swing.JFrame {
     }
 
     private void setupFrameDrag() {
+        // Karena frame menggunakan setUndecorated(true), title bar native ditiadakan.
+        // Handler ini memungkinkan pengguna menggeser window dengan menarik panel header.
         java.awt.event.MouseAdapter dragAdapter = new java.awt.event.MouseAdapter() {
             @Override
             public void mousePressed(java.awt.event.MouseEvent evt) {
@@ -78,6 +84,7 @@ public class Login extends javax.swing.JFrame {
     }
 
     private void setupIngatSaya() {
+        // Muat username/email terakhir dari registry preferensi pengguna jika sebelumnya dicentang.
         boolean ingatLogin = PREFS.getBoolean(PREF_INGAT_LOGIN, false);
         cbingatsaya.setSelected(ingatLogin);
         if (ingatLogin) {
@@ -93,6 +100,7 @@ public class Login extends javax.swing.JFrame {
     }
 
     private void simpanLoginJikaPerlu(String akun) {
+        // Hanya simpan kredensial akun/email (bukan password) untuk menjaga keamanan lokal.
         if (cbingatsaya.isSelected()) {
             PREFS.putBoolean(PREF_INGAT_LOGIN, true);
             PREFS.put(PREF_AKUN_LOGIN, akun);
@@ -108,17 +116,19 @@ public class Login extends javax.swing.JFrame {
 
     private void setupTabIcon() {
         updateTabIcon();
+        // Listener transisi tab: memperbarui gambar ilustrasi saat berganti antara tab Login dan Sign Up.
         jTabbedPane1.addChangeListener(e -> updateTabIcon());
     }
 
     private void updateTabIcon() {
-        String iconPath = jTabbedPane1.getSelectedIndex() == 1
-                ? "/resources/images/SignUp_image.png"
-                : "/resources/images/Login_image.png";
-        java.net.URL iconUrl = getClass().getResource(iconPath);
-        if (iconUrl != null) {
-            Icon.setText("");
-            Icon.setIcon(new javax.swing.ImageIcon(iconUrl));
+        if (authorization1 == null) {
+            return;
+        }
+        // Index 1 = Tab Sign Up, Index 0 = Tab Login.
+        if (jTabbedPane1.getSelectedIndex() == 1) {
+            authorization1.showSignUpImage();
+        } else {
+            authorization1.showLoginImage();
         }
     }
 
@@ -148,9 +158,10 @@ public class Login extends javax.swing.JFrame {
         jLabel1 = new javax.swing.JLabel();
         bt_quit = new javax.swing.JButton();
         jSeparator1 = new javax.swing.JSeparator();
-        Icon = new javax.swing.JLabel();
+        authorization1 = new utils.authorization();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setBackground(new java.awt.Color(241, 245, 249));
         setUndecorated(true);
 
         jPanel2.setOpaque(false);
@@ -161,8 +172,11 @@ public class Login extends javax.swing.JFrame {
 
         pfPassword.addActionListener(this::pfPasswordActionPerformed);
 
+        bt_login.setBackground(new java.awt.Color(0, 102, 255));
         bt_login.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        bt_login.setForeground(new java.awt.Color(255, 255, 255));
         bt_login.setText("Login");
+        bt_login.setPreferredSize(new java.awt.Dimension(75, 25));
         bt_login.addActionListener(this::bt_loginActionPerformed);
 
         cbingatsaya.setText("Ingat Saya");
@@ -182,7 +196,7 @@ public class Login extends javax.swing.JFrame {
                     .addComponent(cbingatsaya, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, ploginLayout.createSequentialGroup()
                         .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(bt_login)))
+                        .addComponent(bt_login, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap())
         );
         ploginLayout.setVerticalGroup(
@@ -195,8 +209,8 @@ public class Login extends javax.swing.JFrame {
                 .addGap(2, 2, 2)
                 .addComponent(cbingatsaya)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(bt_login, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(46, Short.MAX_VALUE))
+                .addComponent(bt_login, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(49, Short.MAX_VALUE))
         );
 
         jTabbedPane1.addTab("Login", plogin);
@@ -205,8 +219,11 @@ public class Login extends javax.swing.JFrame {
 
         pfpw.addActionListener(this::pfpwActionPerformed);
 
+        btcreateaccount.setBackground(new java.awt.Color(0, 102, 255));
         btcreateaccount.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btcreateaccount.setForeground(new java.awt.Color(255, 255, 255));
         btcreateaccount.setText("Create Account");
+        btcreateaccount.setPreferredSize(new java.awt.Dimension(120, 25));
         btcreateaccount.addActionListener(this::btcreateaccountActionPerformed);
 
         pfconfirmpw.addActionListener(this::pfconfirmpwActionPerformed);
@@ -218,16 +235,15 @@ public class Login extends javax.swing.JFrame {
             .addGroup(psignupLayout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(psignupLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, psignupLayout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(btcreateaccount))
-                    .addGroup(psignupLayout.createSequentialGroup()
-                        .addGroup(psignupLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(pfconfirmpw, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(tfnama, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(tfemail, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(pfpw, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addContainerGap(7, Short.MAX_VALUE))))
+                    .addComponent(pfconfirmpw, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(tfnama, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(tfemail, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(pfpw, javax.swing.GroupLayout.PREFERRED_SIZE, 275, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(7, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, psignupLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(btcreateaccount, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap())
         );
         psignupLayout.setVerticalGroup(
             psignupLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -241,7 +257,7 @@ public class Login extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(pfconfirmpw, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(btcreateaccount, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btcreateaccount, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
 
@@ -264,15 +280,18 @@ public class Login extends javax.swing.JFrame {
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
-        jPanel3.setBackground(new java.awt.Color(51, 51, 51));
+        jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setOpaque(false);
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel1.setText("Authorization");
 
+        bt_quit.setBackground(new java.awt.Color(255, 0, 0));
         bt_quit.setIcon(new javax.swing.ImageIcon(getClass().getResource("/resources/icons/quit.png"))); // NOI18N
-        bt_quit.setContentAreaFilled(false);
+        bt_quit.setMaximumSize(new java.awt.Dimension(29, 29));
+        bt_quit.setMinimumSize(new java.awt.Dimension(29, 29));
+        bt_quit.setPreferredSize(new java.awt.Dimension(25, 25));
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
@@ -282,7 +301,7 @@ public class Login extends javax.swing.JFrame {
                 .addContainerGap()
                 .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(bt_quit, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(bt_quit, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
         jPanel3Layout.setVerticalGroup(
@@ -290,13 +309,20 @@ public class Login extends javax.swing.JFrame {
             .addComponent(jLabel1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(jPanel3Layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(bt_quit, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(bt_quit, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
-        Icon.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        Icon.setIcon(new javax.swing.ImageIcon(getClass().getResource("/resources/images/Login_image.png"))); // NOI18N
-        Icon.setText("jLabel2");
+        javax.swing.GroupLayout authorization1Layout = new javax.swing.GroupLayout(authorization1);
+        authorization1.setLayout(authorization1Layout);
+        authorization1Layout.setHorizontalGroup(
+            authorization1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 244, Short.MAX_VALUE)
+        );
+        authorization1Layout.setVerticalGroup(
+            authorization1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 224, Short.MAX_VALUE)
+        );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -308,7 +334,7 @@ public class Login extends javax.swing.JFrame {
                     .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 33, Short.MAX_VALUE)
-                        .addComponent(Icon, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(authorization1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addComponent(jSeparator1))
@@ -325,7 +351,7 @@ public class Login extends javax.swing.JFrame {
                     .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGroup(layout.createSequentialGroup()
                         .addGap(18, 18, 18)
-                        .addComponent(Icon, javax.swing.GroupLayout.PREFERRED_SIZE, 224, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(authorization1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 20, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addGap(3, 3, 3))
         );
@@ -348,10 +374,12 @@ public class Login extends javax.swing.JFrame {
         }
 
         try {
+            // Hash password SHA-256 dilakukan di sisi database melalui query UserDAO (SHA2(?, 256)).
             UserDAO.LoginResult result = userDAO.login(akun, password);
             if (result != null) {
                 if (bukaHalamanSetelahLogin(result)) {
                     simpanLoginJikaPerlu(akun);
+                    // Form login ditutup hanya setelah jendela dashboard target berhasil diinisialisasi dan ditampilkan.
                     this.dispose();
                 }
             } else {
@@ -381,13 +409,18 @@ public class Login extends javax.swing.JFrame {
         Integer idAnggota = result.idAnggota();
         String nama = result.nama();
         String group = result.group();
+
+        // Simpan identitas sesi ke SesiLogin agar modul transaksi dan audit dapat mencatat id_user petugas/anggota.
         SesiLogin.masuk(idUser, idAnggota, nama, group);
 
+        // Anggota diarahkan ke dashboard personal, sedangkan Admin diarahkan ke dashboard operasional utama.
         if ("Pengguna".equalsIgnoreCase(group)) {
+            // Pencegahan: Akun pengguna tidak boleh membuka dashboard anggota jika belum ditautkan ke data anggota,
+            // untuk menghindari null pointer pada kalkulasi saldo dan riwayat angsuran.
             if (idAnggota == null) {
                 JOptionPane.showMessageDialog(
                         this,
-                        "Akun anggota belum dikaitkan dengan data anggota.\nHubungi Super Admin untuk mengisi No Anggota pada data user.",
+                        "Akun anggota belum dikaitkan dengan data anggota.\nHubungi Admin untuk mengisi No Anggota pada data user.",
                         "Login Anggota",
                         JOptionPane.WARNING_MESSAGE
                 );
@@ -448,12 +481,12 @@ public class Login extends javax.swing.JFrame {
             return;
         }
 
-        // Tanyakan apakah sudah terdaftar sebagai anggota
+        // Tanyakan apakah calon pengguna sudah memiliki buku keanggotaan fisik di koperasi atau pendaftar baru.
         int pilihan = JOptionPane.showOptionDialog(
                 this,
                 "Apakah Anda sudah terdaftar sebagai anggota koperasi?\n\n"
-                + "• \"Sudah\" → Masukkan No. Anggota untuk menautkan akun ke data yang ada.\n"
-                + "• \"Belum\" → Data anggota baru akan dibuat otomatis.",
+                + "ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ \"Sudah\" ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ Masukkan No. Anggota untuk menautkan akun ke data yang ada.\n"
+                + "ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ \"Belum\" ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢ Data anggota baru akan dibuat otomatis.",
                 "Sign Up - Status Keanggotaan",
                 JOptionPane.YES_NO_CANCEL_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
@@ -467,10 +500,10 @@ public class Login extends javax.swing.JFrame {
         }
 
         if (pilihan == 0) {
-            // Jalur TAUT ke anggota yang sudah ada
+            // Jalur TAUT: Menghubungkan akun ke anggota yang sudah ada setelah memverifikasi nomor dan nama.
             daftarAkunTautAnggota(nama, email, password);
         } else {
-            // Jalur BARU — buat anggota baru
+            // Jalur BARU: Menerbitkan nomor anggota otomatis dan menyimpannya bersamaan dengan akun user.
             daftarAkunBaru(nama, email, password);
         }
     }
@@ -491,7 +524,6 @@ public class Login extends javax.swing.JFrame {
     }
 
     private void daftarAkunTautAnggota(String nama, String email, String password) {
-        // Minta No. Anggota
         String noAnggota = JOptionPane.showInputDialog(
                 this,
                 "Masukkan No. Anggota Anda (contoh: A_001):\n\n"
@@ -505,10 +537,9 @@ public class Login extends javax.swing.JFrame {
         }
 
         try {
-            // Preview: verifikasi dulu sebelum insert
+            // Verifikasi awal sebelum eksekusi INSERT untuk memastikan nomor ada, nama cocok, dan belum diklaim user lain.
             dao.UserDAO.AnggotaSignupInfo info = userDAO.cariAnggotaUntukSignup(noAnggota.trim(), nama);
 
-            // Tampilkan konfirmasi data yang akan ditautkan
             int konfirm = JOptionPane.showConfirmDialog(
                     this,
                     "Data anggota ditemukan:\n\n"
@@ -537,6 +568,7 @@ public class Login extends javax.swing.JFrame {
 
     private void selesaiSignUp(String email) {
         JOptionPane.showMessageDialog(this, "Akun berhasil dibuat. Silakan login.");
+        // Alihkan form secara otomatis ke tab login dan isi email yang baru didaftarkan untuk memudahkan pengguna.
         jTextField1.setText(email);
         pfPassword.setText("");
         tfnama.setText("");
@@ -565,16 +597,40 @@ public class Login extends javax.swing.JFrame {
 
     public static void applyLookAndFeel() {
         try {
-            Class<?> flatDarkLaf = Class.forName("com.formdev.flatlaf.themes.FlatMacDarkLaf");
-            flatDarkLaf.getMethod("setup").invoke(null);
+            // Gunakan refleksi dinamis untuk menginisialisasi FlatMacLightLaf
+            // agar aplikasi tetap berjalan ke tema default jika pustaka FlatLaf tidak ditemukan.
+            Class<?> lafClass = Class.forName("com.formdev.flatlaf.themes.FlatMacLightLaf");
+            lafClass.getMethod("setup").invoke(null);
             javax.swing.UIManager.put("PasswordField.showRevealButton", true);
+            javax.swing.UIManager.put("Panel.background", new java.awt.Color(241, 245, 249));
+            javax.swing.UIManager.put("Control.background", new java.awt.Color(241, 245, 249));
+            javax.swing.UIManager.put("TabbedPane.selectedBackground", new java.awt.Color(24, 65, 171));
+            javax.swing.UIManager.put("TabbedPane.selectedForeground", java.awt.Color.WHITE);
+            javax.swing.UIManager.put("TabbedPane.underlineColor", new java.awt.Color(24, 65, 171));
+            javax.swing.UIManager.put("TabbedPane.inactiveUnderlineColor", new java.awt.Color(24, 65, 171));
+            javax.swing.UIManager.put("TabbedPane.focusColor", new java.awt.Color(24, 65, 171));
+            javax.swing.UIManager.put("TabbedPane.focusForeground", java.awt.Color.WHITE);
+            javax.swing.UIManager.put("TabbedPane.hoverColor", new java.awt.Color(27, 59, 95));
+            javax.swing.UIManager.put("TabbedPane.hoverForeground", java.awt.Color.WHITE);
+            javax.swing.UIManager.put("Table.rowHeight", 30);
+            javax.swing.UIManager.put("Table.alternateRowColor", new java.awt.Color(244, 248, 253));
+            javax.swing.UIManager.put("Table.gridColor", new java.awt.Color(226, 232, 240));
+            javax.swing.UIManager.put("Table.showVerticalLines", true);
+            javax.swing.UIManager.put("Table.showHorizontalLines", true);
+            javax.swing.UIManager.put("Table.selectionBackground", new java.awt.Color(219, 234, 254));
+            javax.swing.UIManager.put("Table.selectionForeground", new java.awt.Color(15, 23, 42));
+            javax.swing.UIManager.put("TableHeader.background", new java.awt.Color(226, 238, 249));
+            javax.swing.UIManager.put("TableHeader.foreground", new java.awt.Color(30, 41, 59));
+            javax.swing.UIManager.put("TableHeader.height", 34);
+            javax.swing.UIManager.put("TableHeader.separatorColor", new java.awt.Color(203, 213, 225));
+            javax.swing.UIManager.put("TableHeader.bottomSeparatorColor", new java.awt.Color(203, 213, 225));
         } catch (ReflectiveOperationException | RuntimeException ex) {
             logger.log(java.util.logging.Level.WARNING, "FlatLaf tidak tersedia, memakai Look and Feel default.", ex);
         }
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JLabel Icon;
+    private utils.authorization authorization1;
     private javax.swing.JButton bt_login;
     private javax.swing.JButton bt_quit;
     private javax.swing.JButton btcreateaccount;

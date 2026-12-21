@@ -166,29 +166,35 @@ ORDER BY $P!{ORDER_TRANSAKSI};]]>
 	</columnFooter>
 	<pageFooter>
 		<band height="119" splitType="Stretch">
+			<textField>
+				<reportElement x="227" y="99" width="100" height="20" uuid="abb780e7-8cda-4f42-9bc4-5bdc2dfd6e9a"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA["Halaman " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+	<summary>
+		<band height="151" splitType="Stretch">
 			<textField pattern="EEEEE dd MMMMM yyyy">
-				<reportElement x="440" y="0" width="115" height="20" uuid="7e01df1a-1acd-4f14-8c99-f00c6dcefa8a"/>
+				<reportElement x="440" y="33" width="115" height="20" uuid="7e01df1a-1acd-4f14-8c99-f00c6dcefa8a"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="403" y="98" width="152" height="20" uuid="b950487c-59a3-4f6c-84e6-36322b9b57e4"/>
+				<reportElement x="403" y="131" width="152" height="20" uuid="b950487c-59a3-4f6c-84e6-36322b9b57e4"/>
 				<textElement textAlignment="Center" verticalAlignment="Top"/>
-				<text><![CDATA[Penanggung Jawab]]></text>
+				<text><![CDATA[Fajar Alamsyah]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="403" y="0" width="37" height="20" uuid="a255a3b2-dfef-486e-bdcc-224de792f51a"/>
+				<reportElement x="403" y="33" width="37" height="20" uuid="a255a3b2-dfef-486e-bdcc-224de792f51a"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Jakarta, ]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="403" y="78" width="152" height="20" uuid="f5850c68-8e38-4579-9dd7-b413ed4cd974"/>
+				<reportElement x="403" y="111" width="152" height="20" uuid="f5850c68-8e38-4579-9dd7-b413ed4cd974"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle"/>
 				<text><![CDATA[( 		)]]></text>
 			</staticText>
 		</band>
-	</pageFooter>
-	<summary>
-		<band height="42" splitType="Stretch"/>
 	</summary>
 </jasperReport>

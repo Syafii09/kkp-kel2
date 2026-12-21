@@ -258,33 +258,39 @@ ORDER BY $P!{ORDER_ANGGOTA};]]>
 		</band>
 	</detail>
 	<columnFooter>
-		<band height="77" splitType="Stretch"/>
+		<band height="96" splitType="Stretch"/>
 	</columnFooter>
 	<pageFooter>
 		<band height="95" splitType="Stretch">
+			<textField>
+				<reportElement x="229" y="75" width="100" height="20" uuid="fe47ccfd-5611-4e05-9ea9-12041ff95f6b"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+	<summary>
+		<band height="140" splitType="Stretch">
 			<staticText>
-				<reportElement x="403" y="0" width="37" height="20" uuid="4709922c-7f3f-4e10-b50a-df64b6fcd55e"/>
+				<reportElement x="403" y="120" width="152" height="20" uuid="4df02310-90c3-4c3b-a2a1-4b75ee733096"/>
+				<textElement textAlignment="Center" verticalAlignment="Top"/>
+				<text><![CDATA[Fajar Alamsyah]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="403" y="100" width="152" height="20" uuid="6118f05d-834e-49d1-a241-9d75a0cfb461"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle"/>
+				<text><![CDATA[( 		)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="403" y="45" width="37" height="20" uuid="4709922c-7f3f-4e10-b50a-df64b6fcd55e"/>
 				<textElement verticalAlignment="Middle"/>
 				<text><![CDATA[Jakarta, ]]></text>
 			</staticText>
 			<textField pattern="EEEEE dd MMMMM yyyy">
-				<reportElement x="440" y="0" width="115" height="20" uuid="f917bde7-0f19-4f27-8fd1-aaf31e8128ad"/>
+				<reportElement x="440" y="45" width="115" height="20" uuid="f917bde7-0f19-4f27-8fd1-aaf31e8128ad"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle"/>
 				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
 			</textField>
-			<staticText>
-				<reportElement x="403" y="75" width="152" height="20" uuid="4df02310-90c3-4c3b-a2a1-4b75ee733096"/>
-				<textElement textAlignment="Center" verticalAlignment="Top"/>
-				<text><![CDATA[Penanggung Jawab]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="403" y="55" width="152" height="20" uuid="6118f05d-834e-49d1-a241-9d75a0cfb461"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle"/>
-				<text><![CDATA[( 		)]]></text>
-			</staticText>
 		</band>
-	</pageFooter>
-	<summary>
-		<band height="42" splitType="Stretch"/>
 	</summary>
 </jasperReport>

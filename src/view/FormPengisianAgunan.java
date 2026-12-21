@@ -27,6 +27,7 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
      */
     public FormPengisianAgunan() {
         initComponents();
+        getContentPane().setBackground(new java.awt.Color(241, 245, 249));
         setupForm(null, null);
     }
 
@@ -66,7 +67,7 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
         btCancel = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
-        setPreferredSize(new java.awt.Dimension(457, 431));
+        setBackground(new java.awt.Color(241, 245, 249));
         setResizable(false);
 
         jLabel3.setText("Tanggal");
@@ -91,15 +92,15 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
 
         cbStatus.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Dipegang", "Dikembalikan", "Disita" }));
 
-        btSave.setBackground(javax.swing.UIManager.getDefaults().getColor("TextPane.selectionBackground"));
+        btSave.setBackground(new java.awt.Color(0, 102, 255));
         btSave.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btSave.setForeground(new java.awt.Color(255, 255, 255));
-        btSave.setText("Simpan");
+        btSave.setText("Save");
 
-        btCancel.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
+        btCancel.setBackground(new java.awt.Color(0, 102, 255));
         btCancel.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btCancel.setForeground(new java.awt.Color(255, 255, 255));
-        btCancel.setText("Kembali");
+        btCancel.setText("Back");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -130,7 +131,7 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
                                     .addComponent(jLabel5, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                                     .addComponent(tfNilaiTaksir)
                                     .addComponent(jLabel6, javax.swing.GroupLayout.PREFERRED_SIZE, 205, javax.swing.GroupLayout.PREFERRED_SIZE))))))
-                .addContainerGap(17, Short.MAX_VALUE))
+                .addContainerGap(55, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -149,24 +150,22 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
                     .addComponent(jLabel5))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(tfNilaiTaksir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 95, Short.MAX_VALUE))
+                    .addComponent(tfNilaiTaksir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(calCalonanggota, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
                         .addComponent(jLabel12, javax.swing.GroupLayout.PREFERRED_SIZE, 16, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(cbStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jLabel7)))
+                        .addComponent(cbStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(jLabel7)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 86, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btSave)
                     .addComponent(btCancel))
-                .addContainerGap())
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         pack();
@@ -221,6 +220,9 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
             }
 
             pilihPeminjam(data.noPinjaman());
+            if (data.jenisAgunan() != null && ((javax.swing.DefaultComboBoxModel<String>) cbJenisAgunan.getModel()).getIndexOf(data.jenisAgunan()) < 0) {
+                cbJenisAgunan.addItem(data.jenisAgunan());
+            }
             cbJenisAgunan.setSelectedItem(data.jenisAgunan());
             tfNilaiTaksir.setText(PengaturanSistem.formatUang(data.nilaiTaksir()));
             calCalonanggota.setDate(data.tanggal());
@@ -228,6 +230,7 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
             taDeskripsi.setText(data.deskripsi());
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this, "Tidak bisa memuat data agunan.\n" + ex.getMessage());
+            dispose();
         }
     }
 
@@ -239,6 +242,8 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
                 return;
             }
         }
+        cbNamaPeminjam.addItem(noPinjaman);
+        cbNamaPeminjam.setSelectedItem(noPinjaman);
     }
 
     private void simpan() {
@@ -272,8 +277,9 @@ public class FormPengisianAgunan extends javax.swing.JFrame {
 
             if (idAgunan == null) {
                 agunanDAO.insert(data);
-            } else {
-                agunanDAO.update(data);
+            } else if (agunanDAO.update(data) == 0) {
+                JOptionPane.showMessageDialog(this, "Tidak ada perubahan yang disimpan. Periksa kembali data agunan.");
+                return;
             }
 
             JOptionPane.showMessageDialog(this, "Data agunan berhasil disimpan.");

@@ -49,7 +49,6 @@ public class LaporanDAO {
             case "angsuran" -> queryAngsuran(filter);
             case "transaksi" -> queryTransaksi(filter);
             case "neraca" -> queryNeraca();
-            case "shu" -> queryShu();
             default -> queryAnggota(filter);
         };
     }
@@ -149,21 +148,6 @@ public class LaporanDAO {
                 SELECT 'Kas Masuk', COALESCE(SUM(debet), 0) FROM transaksi
                 UNION ALL
                 SELECT 'Kas Keluar', COALESCE(SUM(kredit), 0) FROM transaksi
-                """;
-
-        return new QueryLaporan(sql, new ArrayList<>());
-    }
-
-    private QueryLaporan queryShu() {
-        String sql = """
-                SELECT 'Pendapatan Angsuran' AS 'Komponen', COALESCE(SUM(debet), 0) AS 'Nominal'
-                FROM transaksi WHERE jenis_transaksi = 'Angsuran'
-                UNION ALL
-                SELECT 'Dana Pinjaman Keluar', COALESCE(SUM(kredit), 0)
-                FROM transaksi WHERE jenis_transaksi = 'Pinjaman'
-                UNION ALL
-                SELECT 'Estimasi SHU', COALESCE(SUM(debet), 0) - COALESCE(SUM(kredit), 0)
-                FROM transaksi
                 """;
 
         return new QueryLaporan(sql, new ArrayList<>());

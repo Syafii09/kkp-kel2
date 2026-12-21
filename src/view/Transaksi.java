@@ -21,15 +21,17 @@ import javax.swing.table.DefaultTableModel;
  */
 public class Transaksi extends javax.swing.JPanel {
     private final TransaksiDAO transaksiDAO = new TransaksiDAO();
+    private java.util.List<TransaksiDAO.TransaksiRow> dataTransaksi = java.util.List.of();
 
     /**
      * Creates new form tampilan_baru
      */
     public Transaksi() {
         initComponents();
-        cbJenTransaksi.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] {
-            "- Semua -", "Pinjaman", "Simpanan", "Angsuran"
-        }));
+        utils.PanelStyleUtil.makeCard(pnlAksi, 16);
+        utils.TableStyleUtil.apply(tabeltransaksi);
+        tabeltransaksi.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        btnDelete.addActionListener(e -> hapusTransaksi());
         aktifkanFilterRealtime();
         loadDataTransaksi();
     }
@@ -42,6 +44,7 @@ public class Transaksi extends javax.swing.JPanel {
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
+        pnlAksi = new javax.swing.JPanel();
 
         jLabel1 = new javax.swing.JLabel();
         cbJenTransaksi = new javax.swing.JComboBox<>();
@@ -49,15 +52,18 @@ public class Transaksi extends javax.swing.JPanel {
         jdTanggal = new com.toedter.calendar.JDateChooser();
         jLabel3 = new javax.swing.JLabel();
         tfSearch = new javax.swing.JTextField();
+        btnDelete = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         tabeltransaksi = new javax.swing.JTable();
         jLabel4 = new javax.swing.JLabel();
         jLabel5 = new javax.swing.JLabel();
 
+        setBackground(new java.awt.Color(241, 245, 249));
+
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel1.setText("Jenis Transaksi");
 
-        cbJenTransaksi.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "- Semua -", "Pinjaman", "Simpanan" }));
+        cbJenTransaksi.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "- Semua -", "Simpanan Pokok", "Simpanan Wajib", "Pinjaman", "Angsuran" }));
         cbJenTransaksi.addActionListener(this::cbJenTransaksiActionPerformed);
 
         jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -65,6 +71,9 @@ public class Transaksi extends javax.swing.JPanel {
 
         jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel3.setText("Cari");
+
+        btnDelete.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        btnDelete.setText("Delete");
 
         tabeltransaksi.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -97,6 +106,44 @@ public class Transaksi extends javax.swing.JPanel {
         jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel5.setText("Total Kredit :");
 
+        pnlAksi.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+
+        javax.swing.GroupLayout pnlAksiLayout = new javax.swing.GroupLayout(pnlAksi);
+        pnlAksi.setLayout(pnlAksiLayout);
+        pnlAksiLayout.setHorizontalGroup(
+            pnlAksiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlAksiLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel1)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(cbJenTransaksi, javax.swing.GroupLayout.PREFERRED_SIZE, 141, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
+                .addComponent(jLabel2)
+                .addGap(25, 25, 25)
+                .addComponent(jdTanggal, javax.swing.GroupLayout.PREFERRED_SIZE, 163, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(24, 24, 24)
+                .addComponent(jLabel3)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(tfSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 163, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(btnDelete)
+                .addContainerGap())
+        );
+        pnlAksiLayout.setVerticalGroup(
+            pnlAksiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlAksiLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(pnlAksiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
+                    .addComponent(jLabel1)
+                    .addComponent(cbJenTransaksi, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel2)
+                    .addComponent(jdTanggal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel3)
+                    .addComponent(tfSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnDelete))
+                .addContainerGap())
+        );
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -107,18 +154,7 @@ public class Transaksi extends javax.swing.JPanel {
                     .addContainerGap()
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                         .addComponent(jScrollPane1)
-                        .addGroup(layout.createSequentialGroup()
-                            .addComponent(jLabel1)
-                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                            .addComponent(cbJenTransaksi, javax.swing.GroupLayout.PREFERRED_SIZE, 141, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGap(18, 18, 18)
-                            .addComponent(jLabel2)
-                            .addGap(25, 25, 25)
-                            .addComponent(jdTanggal, javax.swing.GroupLayout.PREFERRED_SIZE, 163, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGap(24, 24, 24)
-                            .addComponent(jLabel3)
-                            .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                            .addComponent(tfSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 163, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(pnlAksi, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                         .addGroup(layout.createSequentialGroup()
                             .addGap(54, 54, 54)
                             .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -132,23 +168,15 @@ public class Transaksi extends javax.swing.JPanel {
             .addGap(0, 410, Short.MAX_VALUE)
             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(layout.createSequentialGroup()
-                    .addGap(4, 4, 4)
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel3)
-                            .addComponent(tfSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addComponent(jdTanggal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel1)
-                            .addComponent(cbJenTransaksi, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel2)))
-                    .addGap(18, 18, 18)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 229, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addContainerGap()
+                    .addComponent(pnlAksi, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                    .addComponent(jScrollPane1, 110, 229, Short.MAX_VALUE)
                     .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                         .addComponent(jLabel4)
                         .addComponent(jLabel5))
-                    .addGap(115, 115, 115)))
+                    .addContainerGap()))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -156,9 +184,37 @@ public class Transaksi extends javax.swing.JPanel {
         loadDataTransaksi();
     }//GEN-LAST:event_cbJenTransaksiActionPerformed
 
+    private void hapusTransaksi() {
+        int pilihan = tabeltransaksi.getSelectedRow();
+        if (pilihan < 0) {
+            JOptionPane.showMessageDialog(this, "Pilih transaksi yang akan dihapus.");
+            return;
+        }
+        TransaksiDAO.TransaksiRow row = dataTransaksi.get(tabeltransaksi.convertRowIndexToModel(pilihan));
+        String pesan = "Hapus transaksi " + row.jenisTransaksi() + " #" + row.idTransaksi()
+                + " pada " + row.tanggal() + "?\nDebet: " + formatRupiah(row.debet())
+                + "    Kredit: " + formatRupiah(row.kredit())
+                + "\nData sumber tetap ada. Penghapusan ini tidak dapat dibatalkan.";
+        if (JOptionPane.showConfirmDialog(this, pesan, "Konfirmasi Hapus",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            boolean dihapus = transaksiDAO.delete(row.idTransaksi());
+            loadDataTransaksi();
+            JOptionPane.showMessageDialog(this, dihapus
+                    ? "Transaksi berhasil dihapus." : "Transaksi sudah tidak tersedia.");
+        } catch (SQLException | RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal menghapus transaksi.\n" + ex.getMessage(),
+                    "Database Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void loadDataTransaksi() {
         DefaultTableModel model = (DefaultTableModel) tabeltransaksi.getModel();
         model.setRowCount(0);
+        dataTransaksi = java.util.List.of();
 
         try {
             String jenis = cbJenTransaksi.getSelectedItem() == null ? "- Semua -" : cbJenTransaksi.getSelectedItem().toString();
@@ -166,6 +222,7 @@ public class Transaksi extends javax.swing.JPanel {
             String search = tfSearch.getText().trim();
 
             TransaksiDAO.HasilTransaksi hasil = transaksiDAO.search(jenis, tanggal, search);
+            dataTransaksi = hasil.rows();
             int nomor = 1;
             for (TransaksiDAO.TransaksiRow row : hasil.rows()) {
                 model.addRow(new Object[]{
@@ -176,13 +233,15 @@ public class Transaksi extends javax.swing.JPanel {
                     row.nama(),
                     formatRupiah(row.debet()),
                     formatRupiah(row.kredit()),
-                    row.keterangan()
+                    row.jenisTransaksi()
                 });
             }
 
             jLabel4.setText("Total Debet : " + formatRupiah(hasil.totalDebet()));
             jLabel5.setText("Total Kredit : " + formatRupiah(hasil.totalKredit()));
         } catch (SQLException | RuntimeException ex) {
+            jLabel4.setText("Total Debet : -");
+            jLabel5.setText("Total Kredit : -");
             JOptionPane.showMessageDialog(
                     this,
                     "Gagal memuat data transaksi.\n" + ex.getMessage(),
@@ -219,13 +278,15 @@ public class Transaksi extends javax.swing.JPanel {
 
     private String formatRupiah(BigDecimal value) {
         BigDecimal angka = value == null ? BigDecimal.ZERO : value;
-        NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+        NumberFormat format = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
         format.setMaximumFractionDigits(0);
         return format.format(angka);
     }
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel pnlAksi;
+    private javax.swing.JButton btnDelete;
     private javax.swing.JComboBox<String> cbJenTransaksi;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;

@@ -4,24 +4,19 @@
  */
 package view;
 
-import com.formdev.flatlaf.themes.FlatMacDarkLaf;
-import com.formdev.flatlaf.themes.FlatMacLightLaf;
 import dao.AnggotaDAO;
 import dao.DashboardAnggotaDAO;
 import java.awt.Image;
-import java.awt.Window;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import javax.swing.DefaultListModel;
 import javax.swing.Box;
+import javax.swing.DefaultListModel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import utils.SesiLogin;
 
 /**
@@ -33,7 +28,7 @@ public class DashboardAnggota extends javax.swing.JFrame {
     private final AnggotaDAO anggotaDAO = new AnggotaDAO();
     private final Integer idAnggota;
     private final String namaUserLogin;
-    private final Locale indonesia = new Locale("id", "ID");
+    private final Locale indonesia = Locale.of("id", "ID");
 
     /**
      * Creates new form Dashboard_Anggota
@@ -46,12 +41,23 @@ public class DashboardAnggota extends javax.swing.JFrame {
         this.idAnggota = idAnggota;
         this.namaUserLogin = namaUserLogin == null || namaUserLogin.isBlank() ? "Anggota" : namaUserLogin;
         initComponents();
+        getContentPane().setBackground(new java.awt.Color(241, 245, 249));
+        setupCardStyles();
         getRootPane().putClientProperty("JRootPane.menuBarEmbedded", Boolean.FALSE);
         setupWindowClose();
         setupFooterLinks();
         setLocationRelativeTo(null);
         setupMenuAnggota();
         loadDashboardAnggota();
+    }
+
+    private void setupCardStyles() {
+        utils.PanelStyleUtil.makeCard(pnlsimpanan, 16);
+        utils.PanelStyleUtil.makeCard(pnltotalpinjaman, 16);
+        utils.PanelStyleUtil.makeCard(pnlpinjamanaktif, 16);
+        utils.PanelStyleUtil.makeCard(pnlangsuran, 16);
+        utils.PanelStyleUtil.makeCard(jPanel6, 16);
+        utils.PanelStyleUtil.makeCard(jPanel20, 16);
     }
 
     private void setupWindowClose() {
@@ -90,25 +96,13 @@ public class DashboardAnggota extends javax.swing.JFrame {
         exitItem.addActionListener(e -> keluarAplikasiDenganPilihanSimpanLogin());
         jmenu.add(exitItem);
 
-        jmview.setText("View");
-        jmview.removeAll();
-        JMenuItem lightItem = new JMenuItem("Light");
-        JMenuItem darkItem = new JMenuItem("Dark");
-        lightItem.addActionListener(e -> gantiTema(false));
-        darkItem.addActionListener(e -> gantiTema(true));
-        jmview.add(lightItem);
-        jmview.add(darkItem);
-
         jmhelp.setText("Help");
         jmhelp.removeAll();
         JMenuItem faqItem = new JMenuItem("FAQ");
-        JMenuItem tentangItem = new JMenuItem("Tentang Aplikasi");
         JMenuItem aboutItem = new JMenuItem("About/Tentang");
         faqItem.addActionListener(e -> tampilkanFaq());
-        tentangItem.addActionListener(e -> tampilkanTentangAplikasi());
         aboutItem.addActionListener(e -> tampilkanAboutTentang());
         jmhelp.add(faqItem);
-        jmhelp.add(tentangItem);
         jmhelp.add(aboutItem);
 
         jmusermenu.setText(namaUserLogin);
@@ -127,7 +121,6 @@ public class DashboardAnggota extends javax.swing.JFrame {
         jmusermenu.add(logoutItem);
 
         jMenuBar.add(jmenu);
-        jMenuBar.add(jmview);
         jMenuBar.add(jmhelp);
         jMenuBar.add(Box.createHorizontalGlue());
         jMenuBar.add(jmusermenu);
@@ -177,25 +170,6 @@ public class DashboardAnggota extends javax.swing.JFrame {
         return new javax.swing.ImageIcon(image);
     }
 
-    private void gantiTema(boolean dark) {
-        try {
-            UIManager.setLookAndFeel(dark ? new FlatMacDarkLaf() : new FlatMacLightLaf());
-            for (Window window : Window.getWindows()) {
-                SwingUtilities.updateComponentTreeUI(window);
-                window.invalidate();
-                window.validate();
-                window.repaint();
-            }
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Gagal mengganti tema.\n" + ex.getMessage(),
-                    "Tema",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
-    }
-
     private void tampilkanFaq() {
         JOptionPane.showMessageDialog(
                 this,
@@ -211,22 +185,6 @@ public class DashboardAnggota extends javax.swing.JFrame {
         );
     }
 
-    private void tampilkanTentangAplikasi() {
-        String nama = PengaturanSistem.muat().namaKoperasi();
-        JOptionPane.showMessageDialog(
-                this,
-                "<html><body>"
-                + "<div style='text-align:center'>"
-                + "<h2>" + escapeHtml(nama) + "</h2>"
-                + "<br>"
-                + "<div>Aplikasi desktop untuk membantu pengelolaan data koperasi,</div>"
-                + "<div>mulai dari anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, dan laporan.</div>"
-                + "</div></body></html>",
-                "Tentang Aplikasi",
-                JOptionPane.PLAIN_MESSAGE
-        );
-    }
-
     private void tampilkanAboutTentang() {
         String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
@@ -234,7 +192,9 @@ public class DashboardAnggota extends javax.swing.JFrame {
                 "<html><body>"
                 + "<div style='text-align:center'>"
                 + "<h2 style='margin:0'>" + escapeHtml(nama) + "</h2>"
-                + "<div>Version 1.0</div>"
+                + "<div style='color:#777;font-size:12px;margin:3px 0 12px 0;'>Version 1.0</div>"
+                + "<div>Aplikasi desktop untuk membantu pengelolaan data koperasi,</div>"
+                + "<div>mulai dari anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, dan laporan.</div>"
                 + "<br>"
                 + "<h3 style='margin:0'>Developed by</h3>"
                 + "<div>Rangga Danuarta | Syafii Muhammad Arif | Ferry Kadafi</div>"
@@ -617,7 +577,6 @@ public class DashboardAnggota extends javax.swing.JFrame {
         LTos12 = new javax.swing.JLabel();
         jMenuBar = new javax.swing.JMenuBar();
         jmenu = new javax.swing.JMenu();
-        jmview = new javax.swing.JMenu();
         jmhelp = new javax.swing.JMenu();
         jmusermenu = new javax.swing.JMenu();
 
@@ -943,7 +902,6 @@ public class DashboardAnggota extends javax.swing.JFrame {
         jPanel20.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createEtchedBorder(), null));
 
         Lcr12.setForeground(java.awt.SystemColor.textInactiveText);
-        Lcr12.setText("© 2026 Kelompok 2 Pemograman Visual. All Right Reserved");
 
         LPrivacypolicy12.setForeground(java.awt.SystemColor.textInactiveText);
         LPrivacypolicy12.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
@@ -987,8 +945,6 @@ public class DashboardAnggota extends javax.swing.JFrame {
         jmenu.setText("Menu");
         jMenuBar.add(jmenu);
 
-        jmview.setText("View");
-        jMenuBar.add(jmview);
 
         jmhelp.setText("Help");
         jMenuBar.add(jmhelp);
@@ -1112,7 +1068,6 @@ public class DashboardAnggota extends javax.swing.JFrame {
     private javax.swing.JMenu jmenu;
     private javax.swing.JMenu jmhelp;
     private javax.swing.JMenu jmusermenu;
-    private javax.swing.JMenu jmview;
     private javax.swing.JLabel lblNIK;
     private javax.swing.JLabel lblalamat;
     private javax.swing.JLabel lbldivisi;

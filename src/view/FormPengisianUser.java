@@ -25,6 +25,7 @@ public class FormPengisianUser extends javax.swing.JFrame {
      */
     public FormPengisianUser() {
         initComponents();
+        getContentPane().setBackground(new java.awt.Color(241, 245, 249));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         muatRole();
@@ -103,7 +104,7 @@ public class FormPengisianUser extends javax.swing.JFrame {
 
         try {
             for (UserDAO.RoleData role : userDAO.getRoles()) {
-                model.addElement(new RoleItem(role.idGroup(), role.namaGroup()));
+                model.addElement(new RoleItem(role.idRole(), role.namaRole()));
             }
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(this, "Gagal memuat role.\n" + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
@@ -313,6 +314,7 @@ public class FormPengisianUser extends javax.swing.JFrame {
         btCancel = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setBackground(new java.awt.Color(241, 245, 249));
         setResizable(false);
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
@@ -339,15 +341,15 @@ public class FormPengisianUser extends javax.swing.JFrame {
 
         cbNoAnggota.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "-- Pilih No Anggota --" }));
 
-        btSave.setBackground(javax.swing.UIManager.getDefaults().getColor("TextPane.selectionBackground"));
+        btSave.setBackground(new java.awt.Color(0, 102, 255));
         btSave.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btSave.setForeground(new java.awt.Color(255, 255, 255));
-        btSave.setText("Simpan");
+        btSave.setText("Save");
 
-        btCancel.setBackground(javax.swing.UIManager.getDefaults().getColor("TitlePane.closeHoverBackground"));
+        btCancel.setBackground(new java.awt.Color(0, 102, 255));
         btCancel.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btCancel.setForeground(new java.awt.Color(255, 255, 255));
-        btCancel.setText("Kembali");
+        btCancel.setText("Back");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -456,14 +458,22 @@ public class FormPengisianUser extends javax.swing.JFrame {
     private javax.swing.JTextField tfNamacalonanggota;
     // End of variables declaration//GEN-END:variables
 
-    private record RoleItem(int idGroup, String namaGroup) {
+    private record RoleItem(int idRole, String namaRole) {
+        public int idGroup() {
+            return idRole;
+        }
+
+        public String namaGroup() {
+            return namaRole;
+        }
+
         @Override
         public String toString() {
-            if ("Pengguna".equalsIgnoreCase(namaGroup)) {
+            if ("Pengguna".equalsIgnoreCase(namaRole)) {
                 return "User/Pengguna (Anggota)";
             }
 
-            return namaGroup;
+            return namaRole;
         }
     }
 

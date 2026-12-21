@@ -94,6 +94,10 @@ public final class SesiLogin {
         return groupUser;
     }
 
+    public static String getRoleUser() {
+        return groupUser;
+    }
+
     public record SesiTersimpan(Integer idUser, Integer idAnggota, String nama, String group) {
     }
 }

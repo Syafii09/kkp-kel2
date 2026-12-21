@@ -3,18 +3,13 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package view;
-import com.formdev.flatlaf.themes.FlatMacDarkLaf;
-import com.formdev.flatlaf.themes.FlatMacLightLaf;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Image;
-import java.awt.Window;
 import javax.swing.Box;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import utils.SesiLogin;
 /**
  *
@@ -37,12 +32,68 @@ public class Dashboard extends javax.swing.JFrame {
         this.namaUserLogin = namaUserLogin == null || namaUserLogin.isBlank() ? "User" : namaUserLogin;
         this.groupUserLogin = groupUserLogin == null || groupUserLogin.isBlank() ? "-" : groupUserLogin;
         initComponents();
+        getContentPane().setBackground(new java.awt.Color(241, 245, 249));
+        setupTabStyle();
         getRootPane().putClientProperty("JRootPane.menuBarEmbedded", Boolean.FALSE);
         setTitle(PengaturanSistem.muat().namaKoperasi());
         setupFooterLinks();
         setupMenuBar();
         setupTabbedPages();
         setLocationRelativeTo(null);
+    }
+
+    private void setupTabStyle() {
+        Transaksi.setFocusable(false);
+        Transaksi.setMinimumSize(new java.awt.Dimension(0, 0));
+        Transaksi.setTabLayoutPolicy(javax.swing.JTabbedPane.SCROLL_TAB_LAYOUT);
+        Transaksi.putClientProperty("FlatLaf.style",
+                "underlineColor: #1841ab; "
+                + "inactiveUnderlineColor: #1841ab; "
+                + "selectedBackground: #1841ab; "
+                + "selectedForeground: #ffffff; "
+                + "focusColor: #1841ab; "
+                + "focusForeground: #ffffff; "
+                + "hoverColor: #1b3b5f; "
+                + "hoverForeground: #ffffff");
+        Transaksi.putClientProperty("TabbedPane.underlineColor", new java.awt.Color(24, 65, 171));
+        Transaksi.putClientProperty("TabbedPane.inactiveUnderlineColor", new java.awt.Color(24, 65, 171));
+        Transaksi.putClientProperty("TabbedPane.selectedBackground", new java.awt.Color(24, 65, 171));
+        Transaksi.putClientProperty("TabbedPane.selectedForeground", java.awt.Color.WHITE);
+        Transaksi.putClientProperty("TabbedPane.focusColor", new java.awt.Color(24, 65, 171));
+        Transaksi.putClientProperty("TabbedPane.focusForeground", java.awt.Color.WHITE);
+
+        try {
+            Transaksi.setUI(new com.formdev.flatlaf.ui.FlatTabbedPaneUI() {
+                @Override
+                protected java.awt.Color getTabBackground(int tabPlacement, int tabIndex, boolean isSelected) {
+                    if (isSelected) {
+                        return new java.awt.Color(24, 65, 171);
+                    }
+                    if (tabIndex == getRolloverTab()) {
+                        return new java.awt.Color(27, 59, 95);
+                    }
+                    return tabPane.getBackground();
+                }
+
+                @Override
+                protected java.awt.Color getTabForeground(int tabPlacement, int tabIndex, boolean isSelected) {
+                    if (isSelected) {
+                        return java.awt.Color.WHITE;
+                    }
+                    return new java.awt.Color(203, 213, 225);
+                }
+
+                @Override
+                protected void paintTabSelection(java.awt.Graphics g, int tabPlacement, int tabIndex,
+                                                 int x, int y, int w, int h) {
+                    underlineColor = new java.awt.Color(24, 65, 171);
+                    inactiveUnderlineColor = new java.awt.Color(24, 65, 171);
+                    super.paintTabSelection(g, tabPlacement, tabIndex, x, y, w, h);
+                }
+            });
+        } catch (Throwable t) {
+            // Gunakan konfigurasi client properties sebagai fallback bila custom UI tidak tersedia
+        }
     }
 
     private void setupFooterLinks() {
@@ -68,27 +119,15 @@ public class Dashboard extends javax.swing.JFrame {
         jmhelp.setText("help");
         jmhelp.removeAll();
         JMenuItem faqItem = new JMenuItem("FAQ");
-        JMenuItem tentangItem = new JMenuItem("Tentang Aplikasi");
         JMenuItem developerItem = new JMenuItem("About/Tentang");
         JMenuItem profileKoperasiItem = new JMenuItem("Profile Koperasi");
         faqItem.addActionListener(e -> tampilkanFaq());
-        tentangItem.addActionListener(e -> tampilkanTentangAplikasi());
         developerItem.addActionListener(e -> tampilkanAboutTentang());
         profileKoperasiItem.addActionListener(e -> tampilkanProfileKoperasi());
         jmhelp.add(faqItem);
-        jmhelp.add(tentangItem);
         jmhelp.add(developerItem);
         jmhelp.addSeparator();
         jmhelp.add(profileKoperasiItem);
-
-        jmview.setText("View");
-        jmview.removeAll();
-        JMenuItem lightItem = new JMenuItem("Light");
-        JMenuItem darkItem = new JMenuItem("Dark");
-        lightItem.addActionListener(e -> gantiTema(false));
-        darkItem.addActionListener(e -> gantiTema(true));
-        jmview.add(lightItem);
-        jmview.add(darkItem);
 
         jmusermenu.setText(namaUserLogin);
         jmusermenu.setIcon(iconUserMenu());
@@ -102,7 +141,6 @@ public class Dashboard extends javax.swing.JFrame {
         jmusermenu.add(logoutItem);
 
         jMenuBar2.add(jmhelp);
-        jMenuBar2.add(jmview);
         jMenuBar2.add(Box.createHorizontalGlue());
         jMenuBar2.add(jmusermenu);
         setJMenuBar(jMenuBar2);
@@ -111,7 +149,7 @@ public class Dashboard extends javax.swing.JFrame {
     }
 
     private javax.swing.Icon iconUserMenu() {
-        java.net.URL iconUrl = getClass().getResource("/resources/icons/user.png");
+        java.net.URL iconUrl = getClass().getResource("/resources/icons/User_blue.png");
         if (iconUrl == null) {
             return null;
         }
@@ -120,25 +158,6 @@ public class Dashboard extends javax.swing.JFrame {
                 .getImage()
                 .getScaledInstance(15, 15, Image.SCALE_SMOOTH);
         return new javax.swing.ImageIcon(image);
-    }
-
-    private void gantiTema(boolean dark) {
-        try {
-            UIManager.setLookAndFeel(dark ? new FlatMacDarkLaf() : new FlatMacLightLaf());
-            for (Window window : Window.getWindows()) {
-                SwingUtilities.updateComponentTreeUI(window);
-                window.invalidate();
-                window.validate();
-                window.repaint();
-            }
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Gagal mengganti tema.\n" + ex.getMessage(),
-                    "Tema",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
     }
 
     private void setupTabbedPages() {
@@ -150,6 +169,13 @@ public class Dashboard extends javax.swing.JFrame {
         isiTab(jpangsuran, new Angsuran());
         isiTab(jptransaksi, new Transaksi());
         isiTab(jplaporan, new Laporan());
+        if (!"Pengguna".equalsIgnoreCase(groupUserLogin)) {
+            SHU shu = new SHU();
+            shu.setPreferredSize(new java.awt.Dimension(880, 500));
+            javax.swing.JScrollPane halaman = new javax.swing.JScrollPane(shu);
+            halaman.setBorder(null);
+            Transaksi.insertTab("SHU", null, halaman, null, Transaksi.indexOfComponent(jplaporan));
+        }
         isiTab(jppengaturan, new Pengaturan(groupUserLogin));
         Transaksi.setSelectedIndex(0);
     }
@@ -157,7 +183,18 @@ public class Dashboard extends javax.swing.JFrame {
     private void isiTab(JPanel tabPanel, Component contentPanel) {
         tabPanel.removeAll();
         tabPanel.setLayout(new BorderLayout());
-        tabPanel.add(contentPanel, BorderLayout.CENTER);
+        JPanel halaman = new JPanel(new BorderLayout()) {
+            @Override
+            public java.awt.Dimension getPreferredSize() {
+                return getMinimumSize();
+            }
+        };
+        halaman.add(contentPanel, BorderLayout.CENTER);
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(halaman);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(20);
+        scroll.getHorizontalScrollBar().setUnitIncrement(20);
+        tabPanel.add(scroll, BorderLayout.CENTER);
         tabPanel.revalidate();
         tabPanel.repaint();
     }
@@ -174,22 +211,6 @@ public class Dashboard extends javax.swing.JFrame {
         );
     }
 
-    private void tampilkanTentangAplikasi() {
-        String nama = PengaturanSistem.muat().namaKoperasi();
-        JOptionPane.showMessageDialog(
-                this,
-                "<html><body>"
-                + "<div style='text-align:center'>"
-                + "<h2>" + escapeHtml(nama) + "</h2>"
-                + "<br>"
-                + "<div>Aplikasi desktop untuk membantu pengelolaan data koperasi,</div>"
-                + "<div>mulai dari anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, dan laporan.</div>"
-                + "</div></body></html>",
-                "Tentang Aplikasi",
-                JOptionPane.PLAIN_MESSAGE
-        );
-    }
-
     private void tampilkanAboutTentang() {
         String nama = PengaturanSistem.muat().namaKoperasi();
         JOptionPane.showMessageDialog(
@@ -197,7 +218,9 @@ public class Dashboard extends javax.swing.JFrame {
                 "<html><body>"
                 + "<div style='text-align:center'>"
                 + "<h2 style='margin:0'>" + escapeHtml(nama) + "</h2>"
-                + "<div>Version 1.0</div>"
+                + "<div style='color:#777;font-size:12px;margin:3px 0 12px 0;'>Version 1.0</div>"
+                + "<div>Aplikasi desktop untuk membantu pengelolaan data koperasi,</div>"
+                + "<div>mulai dari anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, dan laporan.</div>"
                 + "<br>"
                 + "<h3 style='margin:0'>Developed by</h3>"
                 + "<div>Rangga Danuarta | Syafii Muhammad Arif | Ferry Kadafi</div>"
@@ -350,13 +373,16 @@ public class Dashboard extends javax.swing.JFrame {
         jMenuBar2 = new javax.swing.JMenuBar();
         jmhelp = new javax.swing.JMenu();
         jMenu1 = new javax.swing.JMenu();
-        jmview = new javax.swing.JMenu();
         jmusermenu = new javax.swing.JMenu();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Menu");
-        setBackground(new java.awt.Color(255, 255, 255));
+        setBackground(new java.awt.Color(241, 245, 249));
 
+        jPanel2.setBackground(new java.awt.Color(241, 245, 249));
+
+        Transaksi.setBackground(new java.awt.Color(15, 41, 66));
+        Transaksi.setForeground(new java.awt.Color(255, 255, 255));
         Transaksi.setTabPlacement(javax.swing.JTabbedPane.LEFT);
         Transaksi.setOpaque(true);
 
@@ -366,11 +392,11 @@ public class Dashboard extends javax.swing.JFrame {
         jpdashboard.setLayout(jpdashboardLayout);
         jpdashboardLayout.setHorizontalGroup(
             jpdashboardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jpdashboardLayout.setVerticalGroup(
             jpdashboardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
         Transaksi.addTab("Dashboard", jpdashboard);
@@ -382,11 +408,11 @@ public class Dashboard extends javax.swing.JFrame {
         jpManggota.setLayout(jpManggotaLayout);
         jpManggotaLayout.setHorizontalGroup(
             jpManggotaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jpManggotaLayout.setVerticalGroup(
             jpManggotaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
         Transaksi.addTab("Manajemen Anggota", jpManggota);
@@ -397,14 +423,14 @@ public class Dashboard extends javax.swing.JFrame {
         jpMsimpanan.setLayout(jpMsimpananLayout);
         jpMsimpananLayout.setHorizontalGroup(
             jpMsimpananLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jpMsimpananLayout.setVerticalGroup(
             jpMsimpananLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
-        Transaksi.addTab("Manajemen Simpanan", jpMsimpanan);
+        Transaksi.addTab("Simpanan", jpMsimpanan);
 
         jpMpinjaman.setOpaque(false);
 
@@ -412,27 +438,27 @@ public class Dashboard extends javax.swing.JFrame {
         jpMpinjaman.setLayout(jpMpinjamanLayout);
         jpMpinjamanLayout.setHorizontalGroup(
             jpMpinjamanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jpMpinjamanLayout.setVerticalGroup(
             jpMpinjamanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
-        Transaksi.addTab("Manajemen Pinjaman", jpMpinjaman);
+        Transaksi.addTab("Pinjaman", jpMpinjaman);
 
         javax.swing.GroupLayout JpManajemenAgunanLayout = new javax.swing.GroupLayout(JpManajemenAgunan);
         JpManajemenAgunan.setLayout(JpManajemenAgunanLayout);
         JpManajemenAgunanLayout.setHorizontalGroup(
             JpManajemenAgunanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         JpManajemenAgunanLayout.setVerticalGroup(
             JpManajemenAgunanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
-        Transaksi.addTab("Manajemen Agunan", JpManajemenAgunan);
+        Transaksi.addTab("Agunan", JpManajemenAgunan);
 
         jpangsuran.setOpaque(false);
 
@@ -440,11 +466,11 @@ public class Dashboard extends javax.swing.JFrame {
         jpangsuran.setLayout(jpangsuranLayout);
         jpangsuranLayout.setHorizontalGroup(
             jpangsuranLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jpangsuranLayout.setVerticalGroup(
             jpangsuranLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
         Transaksi.addTab("Angsuran", jpangsuran);
@@ -455,11 +481,11 @@ public class Dashboard extends javax.swing.JFrame {
         jptransaksi.setLayout(jptransaksiLayout);
         jptransaksiLayout.setHorizontalGroup(
             jptransaksiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jptransaksiLayout.setVerticalGroup(
             jptransaksiLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
         Transaksi.addTab("Transaksi", jptransaksi);
@@ -470,11 +496,11 @@ public class Dashboard extends javax.swing.JFrame {
         jplaporan.setLayout(jplaporanLayout);
         jplaporanLayout.setHorizontalGroup(
             jplaporanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jplaporanLayout.setVerticalGroup(
             jplaporanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
         Transaksi.addTab("Laporan", jplaporan);
@@ -485,15 +511,16 @@ public class Dashboard extends javax.swing.JFrame {
         jppengaturan.setLayout(jppengaturanLayout);
         jppengaturanLayout.setHorizontalGroup(
             jppengaturanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 1136, Short.MAX_VALUE)
+            .addGap(0, 1088, Short.MAX_VALUE)
         );
         jppengaturanLayout.setVerticalGroup(
             jppengaturanLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 606, Short.MAX_VALUE)
+            .addGap(0, 625, Short.MAX_VALUE)
         );
 
         Transaksi.addTab("Pengaturan", jppengaturan);
 
+        jPanel1.setBackground(new java.awt.Color(241, 245, 249));
         jPanel1.setBorder(javax.swing.BorderFactory.createEtchedBorder());
         jPanel1.setOpaque(false);
 
@@ -547,23 +574,21 @@ public class Dashboard extends javax.swing.JFrame {
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
-                .addComponent(Transaksi)
+                .addComponent(Transaksi, javax.swing.GroupLayout.DEFAULT_SIZE, 625, Short.MAX_VALUE)
                 .addGap(0, 0, 0)
                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(0, 0, 0))
         );
 
+        jMenuBar2.setBackground(new java.awt.Color(241, 245, 249));
         jMenuBar2.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
 
-        jmhelp.setText("Bantuan");
+        jmhelp.setText("Help");
 
         jMenu1.setText("jMenu1");
         jmhelp.add(jMenu1);
 
         jMenuBar2.add(jmhelp);
-
-        jmview.setText("Tampilan");
-        jMenuBar2.add(jmview);
 
         jmusermenu.setText("UserMenu");
         jMenuBar2.add(jmusermenu);
@@ -623,7 +648,6 @@ public class Dashboard extends javax.swing.JFrame {
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JMenu jmhelp;
     private javax.swing.JMenu jmusermenu;
-    private javax.swing.JMenu jmview;
     private javax.swing.JPanel jpManggota;
     private javax.swing.JPanel jpMpinjaman;
     private javax.swing.JPanel jpMsimpanan;
