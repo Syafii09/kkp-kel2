@@ -1,0 +1,288 @@
+' AD-01 Login dan routing berdasarkan role
+@startuml
+title AD-01 Login dan Routing Role
+|Pengguna|
+start
+:Masukkan email/nama dan password;
+|Aplikasi|
+:Validasi field login;
+if (Field valid?) then (ya)
+  |UserDAO|
+  :login(akun, password);
+  |Database|
+  :Validasi users.status, password_hash, dan roles;
+  if (Akun valid dan aktif?) then (ya)
+    |Aplikasi|
+    :SesiLogin.masuk(idUser, idAnggota, nama, role);
+    if (Role = Pengguna?) then (ya)
+      if (idAnggota tersedia?) then (ya)
+        :Buka DashboardAnggota;
+      else (tidak)
+        :Hapus sesi tersimpan dan tampilkan Login;
+      endif
+    else (Admin)
+      :Buka Dashboard Admin;
+    endif
+  else (tidak)
+    :Tampilkan pesan login gagal;
+  endif
+else (tidak)
+  :Tampilkan pesan validasi;
+endif
+stop
+@enduml
+
+' AD-02 Sign Up: anggota baru atau taut anggota yang ada
+@startuml
+title AD-02 Pendaftaran Akun
+|Calon Anggota|
+start
+:Isi nama, email, password, konfirmasi password;
+|Aplikasi|
+:Validasi field, email, dan konfirmasi password;
+if (Valid?) then (ya)
+  :Tanya apakah sudah memiliki No. Anggota;
+  if (Sudah terdaftar?) then (ya)
+    |Calon Anggota|
+    :Masukkan No. Anggota;
+    |UserDAO|
+    :cariAnggotaUntukSignup(noAnggota, nama);
+    |Database|
+    :Cek anggota ada, nama cocok, dan belum punya akun;
+    if (Valid?) then (ya)
+      |UserDAO|
+      :tambahPenggunaLinkAnggota(...);
+      |Database|
+      :INSERT users dengan id_role Pengguna dan id_anggota;
+    else (tidak)
+      |Aplikasi|
+      :Tampilkan alasan penolakan;
+      stop
+    endif
+  else (belum)
+    |UserDAO|
+    :tambahPengguna(...);
+    |NomorAnggotaDAO|
+    :Alokasikan no_anggota berikutnya secara atomik;
+    |Database|
+    :INSERT anggota status Calon;
+    :INSERT users role Pengguna terhubung ke anggota;
+  endif
+  |Aplikasi|
+  :Tampilkan sukses dan kembali ke tab Login;
+else (tidak)
+  :Tampilkan pesan validasi;
+endif
+stop
+@enduml
+
+' AD-03 Pengelolaan anggota oleh admin
+@startuml
+title AD-03 Pengelolaan Data Anggota
+|Admin|
+start
+:Buka Manajemen Anggota;
+|Aplikasi|
+:search("") dan tampilkan tabel anggota;
+|Admin|
+if (Pilih Tambah?) then (ya)
+  |Aplikasi|
+  :peekNoAnggotaBerikutnya untuk tampilan;
+  |Admin|
+  :Isi biodata dan simpan;
+  |Aplikasi|
+  :Validasi data wajib;
+  if (Valid?) then (ya)
+    |AnggotaDAO|
+    :generateNoAnggotaBerikutnya;
+    :insert(AnggotaData);
+    |Database|
+    :INSERT anggota status Aktif;
+  else (tidak)
+    |Aplikasi|
+    :Tampilkan pesan validasi;
+  endif
+elseif (Pilih Edit?) then (ya)
+  :Muat data anggota terpilih;
+  |Admin|
+  :Ubah biodata dan simpan;
+  |AnggotaDAO|
+  :update(noAnggotaLama, data);
+  |Database|
+  :UPDATE anggota;
+elseif (Pilih Hapus?) then (ya)
+  |AnggotaDAO|
+  :Validasi pinjaman/angsuran belum selesai;
+  if (Boleh dihapus?) then (ya)
+    |Database|
+    :Hapus data terkait yang diizinkan dan anggota;
+  else (tidak)
+    |Aplikasi|
+    :Tampilkan alasan penolakan;
+  endif
+endif
+|Aplikasi|
+:Refresh tabel anggota;
+stop
+@enduml
+
+' AD-04 Simpanan dan jurnal otomatis
+@startuml
+title AD-04 Pencatatan Simpanan dan Mutasi Kas
+|Admin|
+start
+:Pilih anggota, jenis simpanan, nominal, keterangan;
+|Aplikasi|
+:Validasi anggota, jenis, nominal > 0;
+if (Valid?) then (ya)
+  |SimpananDAO|
+  :Mulai transaksi JDBC;
+  |Database|
+  :Cari id_anggota dan id_jenis_simpanan;
+  :Hitung saldo baru;
+  :INSERT simpanan;
+  :INSERT transaksi jenis Simpanan, debet = nominal;
+  |SimpananDAO|
+  :Commit transaksi;
+  |Aplikasi|
+  :Reset form dan refresh riwayat;
+else (tidak)
+  :Tampilkan pesan validasi;
+endif
+stop
+@enduml
+
+' AD-05 Pinjaman, agunan, dan mutasi otomatis
+@startuml
+title AD-05 Pencatatan Pinjaman dan Agunan
+|Admin|
+start
+:Pilih anggota aktif dan isi jumlah, tenor, tujuan;
+|Aplikasi|
+:Ambil bunga dari PengaturanSistem;
+:Hitung angsuran per bulan;
+:Validasi nilai dan tenor;
+if (Valid?) then (ya)
+  |PinjamanDAO|
+  :Mulai transaksi JDBC;
+  |Database|
+  :Cari id_anggota;
+  :Buat no_pinjaman;
+  :INSERT pinjaman status Aktif;
+  :INSERT transaksi jenis Pinjaman, kredit = jumlah;
+  |PinjamanDAO|
+  :Commit transaksi;
+  |Admin|
+  if (Perlu agunan?) then (ya)
+    :Buka Form Pengisian Agunan;
+    |Aplikasi|
+    :Pilih pinjaman yang memenuhi filter form;
+    |Admin|
+    :Isi jenis, nilai taksir, tanggal, status, deskripsi;
+    |AgunanDAO|
+    :insert(AgunanData);
+    |Database|
+    :INSERT agunan yang terhubung ke pinjaman;
+  endif
+  |Aplikasi|
+  :Refresh data pinjaman/agunan;
+else (tidak)
+  :Tampilkan pesan validasi;
+endif
+stop
+@enduml
+
+' AD-06 Angsuran dan pelunasan
+@startuml
+title AD-06 Pembayaran Angsuran dan Pelunasan
+|Admin|
+start
+:Pilih pinjaman Aktif;
+|AngsuranDAO|
+:Ambil informasi pinjaman dan angsuran berikutnya;
+|Admin|
+:Isi tanggal, jumlah bayar, keterangan;
+|Aplikasi|
+:Validasi input;
+if (Valid?) then (ya)
+  |AngsuranDAO|
+  :Mulai transaksi JDBC;
+  |Database|
+  :INSERT angsuran status Dibayar;
+  :INSERT transaksi jenis Angsuran, debet = jumlah bayar;
+  |AngsuranDAO|
+  :Hitung sisa pinjaman setelah pembayaran;
+  if (Sisa <= 0?) then (ya)
+    |Database|
+    :UPDATE pinjaman status Lunas;
+  endif
+  |AngsuranDAO|
+  :Commit transaksi;
+  |Aplikasi|
+  :Reset form dan refresh riwayat;
+else (tidak)
+  :Tampilkan pesan validasi;
+endif
+stop
+@enduml
+
+' AD-07 Laporan dan cetak
+@startuml
+title AD-07 Preview, Cetak, dan Export Laporan
+|Admin|
+start
+:Pilih jenis laporan dan filter;
+|Aplikasi|
+:previewLaporan();
+if (Template Jasper tersedia dan berhasil dimuat?) then (ya)
+  |JasperReportDAO|
+  :buatLaporan(reportStream, parameter);
+  |Database|
+  :Jalankan query dari template laporan;
+  |Aplikasi|
+  :Tampilkan JRViewer fit page;
+else (tidak)
+  |LaporanDAO|
+  :getLaporan(Filter);
+  |Aplikasi|
+  :Tampilkan fallback preview HTML;
+endif
+|Admin|
+if (Pilih Cetak?) then (ya)
+  |Aplikasi|
+  if (Preview Jasper aktif?) then (ya)
+    :Buka JasperViewer untuk dialog/aksi cetak;
+  else (tidak)
+    :Panggil previewHtml.print();
+  endif
+elseif (Pilih Export?) then (ya)
+  :Export tabel preview menjadi CSV;
+endif
+stop
+@enduml
+
+' AD-08 Data diri anggota
+@startuml
+title AD-08 Lengkapi atau Edit Data Diri Anggota
+|Anggota|
+start
+:Login dan buka Dashboard Anggota;
+:Pilih menu Lengkapi Data Diri atau Edit Data Diri;
+|Aplikasi|
+:Muat data anggota saat ini;
+|Anggota|
+:Isi/ubah NIK, biodata, alamat, no HP, divisi;
+|Aplikasi|
+:Validasi field wajib;
+if (Valid?) then (ya)
+  |AnggotaDAO|
+  :lengkapiDataDiri(idAnggota, data);
+  |Database|
+  :UPDATE anggota dan set status = Aktif;
+  |Aplikasi|
+  :Refresh profil dan ringkasan dashboard;
+else (tidak)
+  :Tampilkan pesan validasi;
+endif
+stop
+@enduml

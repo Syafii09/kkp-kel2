@@ -20,8 +20,13 @@
             <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/view/FormLengkapiDataDiri.java</file>
             <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/view/FormPengisianUser.java</file>
             <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/view/FormPengisian.java</file>
-            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/view/Laporan.java</file>
-            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/view/PengaturanSistem.java</file>
+            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/app/Main.java</file>
+            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/koneksi/Koneksi.java</file>
+            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/utils/Logo.java</file>
+            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/utils/authorization.java</file>
+            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/utils/SesiLogin.java</file>
+            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/dao/PinjamanDAO.java</file>
+            <file>file:/C:/Users/sabil/Documents/Tugas_Visual/kkp-kel2/src/view/SHU.java</file>
         </group>
     </open-files>
 </project-private>

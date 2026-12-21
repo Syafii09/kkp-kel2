@@ -1,0 +1,175 @@
+@startuml
+title ERD Revisi - Koperasi Raya Abadi Saudara
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+
+entity "roles" as roles {
+  * id_role : int <<PK>>
+  --
+  * nama_role : varchar(50) <<UQ>>
+  deskripsi : varchar(255)
+  created_at : timestamp
+}
+
+entity "anggota" as anggota {
+  * id_anggota : int <<PK>>
+  --
+  * no_anggota : varchar(30) <<UQ>>
+  nik : varchar(30) <<UQ, nullable>>
+  * nama : varchar(100)
+  tempat_lahir : varchar(80)
+  tanggal_lahir : date
+  jenis_kelamin : enum
+  alamat : text
+  kota_kabupaten : varchar(100)
+  no_hp : varchar(20)
+  divisi : varchar(100)
+  * tanggal_daftar : date
+  * status : enum(Calon, Aktif, Nonaktif)
+}
+
+entity "users" as users {
+  * id_user : int <<PK>>
+  --
+  * id_role : int <<FK>>
+  id_anggota : int <<FK, nullable>>
+  * nama : varchar(100)
+  * email : varchar(100) <<UQ>>
+  jabatan : varchar(100)
+  * password_hash : varchar(255)
+  * status : enum(Aktif, Nonaktif)
+}
+
+entity "jenis_simpanan" as jenis_simpanan {
+  * id_jenis_simpanan : int <<PK>>
+  --
+  * nama_jenis : varchar(50) <<UQ>>
+  keterangan : varchar(255)
+}
+
+entity "simpanan" as simpanan {
+  * id_simpanan : int <<PK>>
+  --
+  * id_anggota : int <<FK>>
+  * id_jenis_simpanan : int <<FK>>
+  * tanggal : date
+  * nominal : decimal(15,2)
+  * saldo : decimal(15,2)
+  keterangan : varchar(255)
+}
+
+entity "pinjaman" as pinjaman {
+  * id_pinjaman : int <<PK>>
+  --
+  * no_pinjaman : varchar(30) <<UQ>>
+  * id_anggota : int <<FK>>
+  * tanggal_pinjaman : date
+  * jumlah_pinjaman : decimal(15,2)
+  * tenor_bulan : int
+  * bunga_persen : decimal(5,2)
+  * angsuran_per_bulan : decimal(15,2)
+  tujuan : varchar(255)
+  * status : enum(Pengajuan, Aktif, Lunas, Ditolak)
+}
+
+entity "angsuran" as angsuran {
+  * id_angsuran : int <<PK>>
+  --
+  * id_pinjaman : int <<FK>>
+  * angsuran_ke : int <<UQ per pinjaman>>
+  tanggal_jatuh_tempo : date
+  * tanggal_bayar : date
+  * jumlah_bayar : decimal(15,2)
+  * status : enum(Belum Bayar, Dibayar, Terlambat)
+  keterangan : varchar(255)
+}
+
+entity "agunan" as agunan {
+  * id_agunan : int <<PK>>
+  --
+  * id_pinjaman : int <<FK>>
+  * jenis_agunan : varchar(100)
+  * nilai_taksir : decimal(15,2)
+  * tanggal : date
+  * status : varchar(30)
+  deskripsi : text
+}
+
+entity "transaksi" as transaksi {
+  * id_transaksi : int <<PK>>
+  --
+  * tanggal : datetime
+  * jenis_transaksi : enum(Simpanan, Pinjaman, Angsuran, Lainnya)
+  id_anggota : int <<FK, nullable>>
+  id_user : int <<FK, nullable>>
+  referensi_tabel : varchar(50)
+  referensi_id : int
+  * debet : decimal(15,2)
+  * kredit : decimal(15,2)
+  keterangan : varchar(255)
+}
+
+entity "aktivitas" as aktivitas {
+  * id_aktivitas : int <<PK>>
+  --
+  id_user : int <<FK, nullable>>
+  * waktu : datetime
+  * aktivitas : varchar(150)
+  keterangan : varchar(255)
+}
+
+entity "pengaturan_koperasi" as pengaturan {
+  * id_pengaturan : int <<PK>>
+  --
+  * nama_koperasi : varchar(150)
+  alamat : text
+  no_telepon : varchar(30)
+  email : varchar(100)
+  * mata_uang : varchar(30)
+  * persen_bunga : decimal(5,2)
+  * simpanan_wajib : decimal(15,2)
+  * tahun_buku : year
+}
+
+entity "nomor_anggota_sequence" as sequence {
+  * nama_sequence : varchar(50) <<PK>>
+  --
+  * nomor_terakhir : int
+  updated_at : timestamp
+}
+
+roles ||--o{ users : id_role
+anggota |o--o{ users : id_anggota
+anggota ||--o{ simpanan : id_anggota
+jenis_simpanan ||--o{ simpanan : id_jenis_simpanan
+anggota ||--o{ pinjaman : id_anggota
+pinjaman ||--o{ angsuran : id_pinjaman
+pinjaman ||--o{ agunan : id_pinjaman
+anggota |o--o{ transaksi : id_anggota
+users |o--o{ transaksi : id_user
+users |o--o{ aktivitas : id_user
+
+note right of sequence
+  Tabel ini dibuat/dipastikan oleh migration
+  dan NomorAnggotaDAO. Tidak memiliki FK.
+end note
+
+note bottom of transaksi
+  referensi_tabel dan referensi_id adalah
+  referensi logis ke simpanan, pinjaman,
+  atau angsuran; bukan foreign key SQL.
+end note
+
+note bottom of users
+  Satu user dapat tidak terhubung anggota
+  (contoh: Admin). Satu anggota idealnya
+  memiliki maksimal satu akun; aturan ini
+  divalidasi aplikasi saat signup/form user.
+end note
+
+note bottom of pengaturan
+  Tabel konfigurasi singleton secara bisnis;
+  database tidak menunjukkan constraint satu baris.
+end note
+@enduml

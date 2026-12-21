@@ -1,0 +1,109 @@
+@startuml
+title Use Case Diagram Revisi - Sistem Informasi Koperasi Simpan Pinjam
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+
+actor "Calon Anggota" as Guest
+actor "Pengguna Terdaftar" as Registered
+actor "Admin" as Admin
+actor "Anggota / Pengguna" as Member
+
+Registered <|-- Admin
+Registered <|-- Member
+
+rectangle "Sistem Informasi Koperasi Simpan Pinjam\nKoperasi Raya Abadi Saudara" {
+  package "Autentikasi dan Sesi" {
+    usecase "Daftar akun baru" as UCSignupNew
+    usecase "Daftar akun dengan\nNo. Anggota yang ada" as UCSignupLink
+    usecase "Verifikasi No. Anggota\ndan nama" as UCVerifyMember
+    usecase "Login" as UCLogin
+    usecase "Simpan info login" as UCRemember
+    usecase "Logout / keluar" as UCLogout
+  }
+
+  package "Administrasi Koperasi" {
+    usecase "Melihat dashboard koperasi" as UCDashboard
+    usecase "Kelola anggota" as UCMemberAdmin
+    usecase "Kelola simpanan" as UCSavings
+    usecase "Kelola pinjaman" as UCLoan
+    usecase "Kelola agunan" as UCCollateral
+    usecase "Catat angsuran" as UCInstallment
+    usecase "Lihat transaksi kas" as UCCashLedger
+    usecase "Kelola user dan role" as UCUsers
+    usecase "Kelola konfigurasi koperasi" as UCSettings
+  }
+
+  package "Otomasi Keuangan" {
+    usecase "Catat mutasi kas otomatis" as UCAutoJournal
+    usecase "Tandai pinjaman lunas" as UCSettleLoan
+  }
+
+  package "Laporan" {
+    usecase "Pilih laporan dan filter" as UCFilterReport
+    usecase "Preview laporan" as UCPreviewReport
+    usecase "Cetak laporan" as UCPrintReport
+    usecase "Export CSV" as UCExportCsv
+  }
+
+  package "Portal Anggota" {
+    usecase "Melihat dashboard pribadi" as UCMemberDashboard
+    usecase "Melihat riwayat simpanan" as UCHistorySavings
+    usecase "Melihat riwayat pinjaman" as UCHistoryLoans
+    usecase "Melihat riwayat angsuran" as UCHistoryInstallments
+    usecase "Lengkapi / edit data diri" as UCProfile
+  }
+
+  package "Preferensi dan Informasi" {
+    usecase "Ubah tema Light / Dark" as UCTheme
+    usecase "Lihat bantuan, about,\nprivacy policy, terms" as UCHelp
+    usecase "Lihat profil koperasi" as UCCoopProfile
+  }
+}
+
+Guest --> UCSignupNew
+Guest --> UCSignupLink
+UCSignupLink .> UCVerifyMember : <<include>>
+
+Registered --> UCLogin
+Registered --> UCLogout
+Registered --> UCTheme
+Registered --> UCHelp
+Registered --> UCCoopProfile
+UCLogout .> UCRemember : <<extend>>
+
+Admin --> UCDashboard
+Admin --> UCMemberAdmin
+Admin --> UCSavings
+Admin --> UCLoan
+Admin --> UCCollateral
+Admin --> UCInstallment
+Admin --> UCCashLedger
+Admin --> UCUsers
+Admin --> UCSettings
+Admin --> UCFilterReport
+Admin --> UCPreviewReport
+Admin --> UCPrintReport
+Admin --> UCExportCsv
+
+Member --> UCMemberDashboard
+Member --> UCHistorySavings
+Member --> UCHistoryLoans
+Member --> UCHistoryInstallments
+Member --> UCProfile
+
+UCSavings .> UCAutoJournal : <<include>>
+UCLoan .> UCAutoJournal : <<include>>
+UCInstallment .> UCAutoJournal : <<include>>
+UCInstallment .> UCSettleLoan : <<extend>>
+UCPreviewReport .> UCFilterReport : <<include>>
+UCPrintReport .> UCPreviewReport : <<include>>
+UCExportCsv .> UCPreviewReport : <<include>>
+
+note bottom of UCCollateral
+  Admin memilih pinjaman yang tersedia saat mencatat agunan.
+  Di UI, modul Agunan adalah tab mandiri; tidak dipanggil otomatis
+  dari proses penyimpanan pinjaman.
+end note
+@enduml

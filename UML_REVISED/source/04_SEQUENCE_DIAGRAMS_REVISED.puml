@@ -1,0 +1,277 @@
+' SD-01 Login
+@startuml
+title SD-01 Login dan Routing Role
+autonumber
+actor Pengguna
+boundary Login
+control UserDAO
+database MySQL
+control SesiLogin
+boundary Dashboard
+boundary DashboardAnggota
+
+Pengguna -> Login : klikLogin(akun, password)
+activate Login
+Login -> Login : validasiInput()
+alt input kosong
+  Login --> Pengguna : pesan validasi
+else input valid
+  Login -> UserDAO : login(akun, password)
+  activate UserDAO
+  UserDAO -> MySQL : SELECT users JOIN roles LEFT JOIN anggota
+  MySQL --> UserDAO : LoginResult / null
+  UserDAO --> Login : LoginResult / null
+  deactivate UserDAO
+  alt akun tidak valid atau nonaktif
+    Login --> Pengguna : pesan login gagal
+  else role Pengguna dan idAnggota tersedia
+    Login -> SesiLogin : masuk(idUser, idAnggota, nama, role)
+    Login -> DashboardAnggota : new DashboardAnggota(idAnggota, nama)
+    DashboardAnggota --> Pengguna : dashboard pribadi
+  else role Admin
+    Login -> SesiLogin : masuk(idUser, idAnggota, nama, role)
+    Login -> Dashboard : new Dashboard(nama, role)
+    Dashboard --> Pengguna : dashboard admin
+  else role Pengguna tanpa idAnggota
+    Login -> SesiLogin : keluar()
+    Login --> Pengguna : pesan akun belum terhubung anggota
+  end
+end
+deactivate Login
+@enduml
+
+' SD-02 Sign Up
+@startuml
+title SD-02 Sign Up Anggota Baru atau Taut Anggota Lama
+autonumber
+actor "Calon Anggota" as Guest
+boundary Login
+control UserDAO
+control NomorAnggotaDAO
+database MySQL
+
+Guest -> Login : buatAkunBaru()
+activate Login
+Login -> Login : validasiNamaEmailPassword()
+alt memilih sudah memiliki No. Anggota
+  Login -> UserDAO : cariAnggotaUntukSignup(noAnggota, nama)
+  activate UserDAO
+  UserDAO -> MySQL : SELECT anggota + COUNT(users)
+  MySQL --> UserDAO : AnggotaSignupInfo / error
+  UserDAO --> Login : hasil verifikasi
+  deactivate UserDAO
+  alt anggota valid, nama cocok, belum punya akun
+    Login -> UserDAO : tambahPenggunaLinkAnggota(noAnggota, nama, email, password)
+    activate UserDAO
+    UserDAO -> MySQL : begin transaction
+    UserDAO -> MySQL : INSERT users(id_role, id_anggota, ...)
+    UserDAO -> MySQL : commit
+    UserDAO --> Login : sukses
+    deactivate UserDAO
+  else verifikasi gagal
+    Login --> Guest : tampilkan alasan gagal
+  end
+else memilih anggota baru
+  Login -> UserDAO : tambahPengguna(nama, email, password)
+  activate UserDAO
+  UserDAO -> MySQL : begin transaction
+  UserDAO -> NomorAnggotaDAO : ambilNoAnggotaBerikutnya(connection)
+  activate NomorAnggotaDAO
+  NomorAnggotaDAO -> MySQL : lock, increment nomor_anggota_sequence
+  MySQL --> NomorAnggotaDAO : noAnggota
+  NomorAnggotaDAO --> UserDAO : noAnggota
+  deactivate NomorAnggotaDAO
+  UserDAO -> MySQL : INSERT anggota(status = Calon)
+  UserDAO -> MySQL : INSERT users(role = Pengguna, id_anggota)
+  UserDAO -> MySQL : commit
+  UserDAO --> Login : sukses
+  deactivate UserDAO
+end
+Login --> Guest : pesan sukses dan kembali ke Login
+deactivate Login
+@enduml
+
+' SD-03 Simpanan
+@startuml
+title SD-03 Simpanan dan Mutasi Kas Otomatis
+autonumber
+actor Admin
+boundary ManajemenSimpanan
+control SimpananDAO
+control SesiLogin
+database MySQL
+
+Admin -> ManajemenSimpanan : simpanDataSimpanan()
+activate ManajemenSimpanan
+ManajemenSimpanan -> ManajemenSimpanan : validasi anggota, jenis, nominal
+alt data tidak valid
+  ManajemenSimpanan --> Admin : pesan validasi
+else data valid
+  ManajemenSimpanan -> SimpananDAO : insert(noAnggota, jenis, nominal, keterangan)
+  activate SimpananDAO
+  SimpananDAO -> MySQL : begin transaction
+  SimpananDAO -> MySQL : cari id_anggota, id_jenis_simpanan, saldo
+  SimpananDAO -> MySQL : INSERT simpanan
+  SimpananDAO -> SesiLogin : getIdUser()
+  SesiLogin --> SimpananDAO : idUser
+  SimpananDAO -> MySQL : INSERT transaksi(debet = nominal)
+  SimpananDAO -> MySQL : commit
+  SimpananDAO --> ManajemenSimpanan : sukses
+  deactivate SimpananDAO
+  ManajemenSimpanan -> SimpananDAO : searchByAnggota(noAnggota, keyword)
+  SimpananDAO --> ManajemenSimpanan : List<SimpananRow>
+  ManajemenSimpanan --> Admin : form direset dan riwayat diperbarui
+end
+deactivate ManajemenSimpanan
+@enduml
+
+' SD-04 Pinjaman dan Agunan
+@startuml
+title SD-04 Pinjaman, Mutasi Kas, dan Agunan
+autonumber
+actor Admin
+boundary ManajemenPinjaman
+control PinjamanDAO
+control SesiLogin
+database MySQL
+boundary FormPengisianAgunan
+control AgunanDAO
+
+Admin -> ManajemenPinjaman : simpanDataPinjaman()
+activate ManajemenPinjaman
+ManajemenPinjaman -> ManajemenPinjaman : hitung angsuran dan validasi
+alt data valid
+  ManajemenPinjaman -> PinjamanDAO : insert(noAnggota, jumlah, tenor, bunga, angsuran, tujuan)
+  activate PinjamanDAO
+  PinjamanDAO -> MySQL : begin transaction
+  PinjamanDAO -> MySQL : cari id_anggota dan buat no_pinjaman
+  PinjamanDAO -> MySQL : INSERT pinjaman(status = Aktif)
+  PinjamanDAO -> SesiLogin : getIdUser()
+  SesiLogin --> PinjamanDAO : idUser
+  PinjamanDAO -> MySQL : INSERT transaksi(kredit = jumlah)
+  PinjamanDAO -> MySQL : commit
+  PinjamanDAO --> ManajemenPinjaman : sukses
+  deactivate PinjamanDAO
+  opt pinjaman memerlukan agunan
+    Admin -> FormPengisianAgunan : buka form dan isi data
+    FormPengisianAgunan -> AgunanDAO : insert(AgunanData)
+    activate AgunanDAO
+    AgunanDAO -> MySQL : INSERT agunan(id_pinjaman, ...)
+    AgunanDAO --> FormPengisianAgunan : sukses
+    deactivate AgunanDAO
+  end
+  ManajemenPinjaman --> Admin : tabel pinjaman diperbarui
+else data tidak valid
+  ManajemenPinjaman --> Admin : pesan validasi
+end
+deactivate ManajemenPinjaman
+@enduml
+
+' SD-05 Angsuran dan pelunasan
+@startuml
+title SD-05 Angsuran dan Perubahan Status Lunas
+autonumber
+actor Admin
+boundary Angsuran
+control AngsuranDAO
+control SesiLogin
+database MySQL
+
+Admin -> Angsuran : pilih pinjaman Aktif
+Angsuran -> AngsuranDAO : getPinjamanInfo(idPinjaman)
+AngsuranDAO -> MySQL : SELECT pinjaman dan total angsuran
+MySQL --> AngsuranDAO : PinjamanInfo
+AngsuranDAO --> Angsuran : PinjamanInfo
+Angsuran -> AngsuranDAO : getAngsuranBerikutnya(idPinjaman)
+AngsuranDAO -> MySQL : SELECT MAX(angsuran_ke) + 1
+MySQL --> AngsuranDAO : nomor berikutnya
+AngsuranDAO --> Angsuran : nomor berikutnya
+Admin -> Angsuran : simpanDataAngsuran()
+activate Angsuran
+Angsuran -> Angsuran : validasi input
+Angsuran -> AngsuranDAO : insertAngsuran(id, ke, tanggal, jumlah, ket)
+activate AngsuranDAO
+AngsuranDAO -> MySQL : begin transaction
+AngsuranDAO -> MySQL : INSERT angsuran(status = Dibayar)
+AngsuranDAO -> SesiLogin : getIdUser()
+SesiLogin --> AngsuranDAO : idUser
+AngsuranDAO -> MySQL : INSERT transaksi(debet = jumlah)
+AngsuranDAO -> AngsuranDAO : sisa = pinjaman.sisaPinjaman() - jumlah
+alt sisa <= 0
+  AngsuranDAO -> MySQL : UPDATE pinjaman SET status = Lunas
+end
+AngsuranDAO -> MySQL : commit
+AngsuranDAO --> Angsuran : sukses
+deactivate AngsuranDAO
+Angsuran --> Admin : riwayat diperbarui
+deactivate Angsuran
+@enduml
+
+' SD-06 Laporan
+@startuml
+title SD-06 Preview, Cetak, dan Export Laporan
+autonumber
+actor Admin
+boundary Laporan
+control JasperReportDAO
+control LaporanDAO
+database MySQL
+boundary JasperViewer
+boundary "Dialog Printer" as Printer
+
+Admin -> Laporan : pilihLaporan() dan filter
+Laporan -> Laporan : previewLaporan()
+alt template Jasper berhasil dimuat
+  Laporan -> JasperReportDAO : buatLaporan(reportStream, parameter)
+  JasperReportDAO -> MySQL : getConnection dan eksekusi query template
+  MySQL --> JasperReportDAO : data laporan
+  JasperReportDAO --> Laporan : JasperPrint
+  Laporan -> Laporan : render JRViewer fit page
+  Admin -> Laporan : cetakLaporan()
+  Laporan -> JasperViewer : tampilkanPopupJasper(JasperPrint)
+  JasperViewer --> Admin : viewer/dialog cetak Jasper
+else template tidak tersedia atau gagal
+  Laporan -> LaporanDAO : getLaporan(Filter)
+  LaporanDAO -> MySQL : SELECT sesuai jenis laporan
+  MySQL --> LaporanDAO : TabelLaporan
+  LaporanDAO --> Laporan : TabelLaporan
+  Laporan -> Laporan : tampilkan preview HTML
+  Admin -> Laporan : cetakLaporan()
+  Laporan -> Printer : previewHtml.print()
+  Printer --> Admin : dialog/hasil cetak
+end
+opt Admin memilih Export
+  Laporan -> Laporan : exportTableToCsv(file)
+  Laporan --> Admin : file CSV berhasil dibuat
+end
+@enduml
+
+' SD-07 Data diri anggota
+@startuml
+title SD-07 Lengkapi Data Diri Anggota
+autonumber
+actor Anggota
+boundary DashboardAnggota
+boundary FormLengkapiDataDiri
+control AnggotaDAO
+control DashboardAnggotaDAO
+database MySQL
+
+Anggota -> DashboardAnggota : pilih Lengkapi/Edit Data Diri
+DashboardAnggota -> FormLengkapiDataDiri : new FormLengkapiDataDiri(idAnggota, nama)
+FormLengkapiDataDiri -> AnggotaDAO : getById(idAnggota)
+AnggotaDAO -> MySQL : SELECT anggota
+MySQL --> AnggotaDAO : AnggotaData
+AnggotaDAO --> FormLengkapiDataDiri : AnggotaData
+Anggota -> FormLengkapiDataDiri : simpan data
+FormLengkapiDataDiri -> FormLengkapiDataDiri : validasi field wajib
+FormLengkapiDataDiri -> AnggotaDAO : lengkapiDataDiri(idAnggota, data)
+AnggotaDAO -> MySQL : UPDATE anggota, status = Aktif
+AnggotaDAO --> FormLengkapiDataDiri : sukses
+FormLengkapiDataDiri -> DashboardAnggota : callback refresh
+DashboardAnggota -> DashboardAnggotaDAO : getProfil(idAnggota)
+DashboardAnggotaDAO -> MySQL : SELECT profil
+MySQL --> DashboardAnggotaDAO : ProfilAnggota
+DashboardAnggotaDAO --> DashboardAnggota : ProfilAnggota
+DashboardAnggota --> Anggota : profil diperbarui
+@enduml

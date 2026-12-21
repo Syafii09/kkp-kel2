@@ -1,0 +1,208 @@
+@startuml
+title Class Diagram Revisi - Arsitektur Utama Aplikasi
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+package app {
+  class Main {
+    +{static} main(args: String[]): void
+  }
+}
+
+package koneksi {
+  class Koneksi {
+    +connect(): Connection
+    +{static} getConnection(): Connection
+  }
+}
+
+package utils {
+  class SesiLogin <<final>> {
+    -{static} idUser: Integer
+    -{static} idAnggota: Integer
+    -{static} namaUser: String
+    -{static} groupUser: String
+    +{static} masuk(idUser: Integer, nama: String, group: String): void
+    +{static} masuk(idUser: Integer, idAnggota: Integer, nama: String, group: String): void
+    +{static} keluar(): void
+    +{static} simpanInfoLoginSaatIni(idAnggota: Integer): void
+    +{static} hapusInfoLoginTersimpan(): void
+    +{static} getInfoLoginTersimpan(): SesiTersimpan
+    +{static} getIdUser(): Integer
+    +{static} getIdAnggota(): Integer
+  }
+  class LogoManager <<final>>
+  class SesiTersimpan <<record>>
+}
+
+package dao {
+  class UserDAO {
+    +login(akun: String, password: String): LoginResult
+    +tambahPengguna(nama: String, email: String, password: String): int
+    +tambahPenggunaLinkAnggota(noAnggota: String, nama: String, email: String, password: String): void
+    +cariAnggotaUntukSignup(noAnggota: String, nama: String): AnggotaSignupInfo
+    +getRoles(): List~RoleData~
+    +getUsersByRole(idRole: Integer): List~UserData~
+    +getAnggotaUntukUser(noAnggota: String): List~AnggotaUserPilihan~
+    +insert(nama: String, email: String, password: String, idRole: int, idAnggota: Integer, jabatan: String): void
+    +update(idUser: int, nama: String, email: String, password: String, idRole: int, idAnggota: Integer, jabatan: String): void
+    +delete(idUser: int): void
+  }
+  class AnggotaDAO {
+    +peekNoAnggotaBerikutnya(): String
+    +generateNoAnggotaBerikutnya(): String
+    +insert(data: AnggotaData): void
+    +update(noAnggotaLama: String, data: AnggotaData): int
+    +getByNoAnggota(noAnggota: String): AnggotaData
+    +getById(idAnggota: int): AnggotaData
+    +lengkapiDataDiri(idAnggota: int, data: AnggotaData): void
+    +search(keyword: String): List~AnggotaData~
+    +getDetail(noAnggota: String): DetailAnggota
+    +deleteJikaSelesai(noAnggota: String): void
+  }
+  class NomorAnggotaDAO {
+    +peekNoAnggotaBerikutnya(): String
+    +ambilNoAnggotaBerikutnya(): String
+    +ambilNoAnggotaBerikutnya(connection: Connection): String
+  }
+  class SimpananDAO {
+    +getJenisSimpanan(): List~String~
+    +getAnggotaAktif(): List~AnggotaPilihan~
+    +insert(noAnggota: String, jenis: String, nominal: BigDecimal, keterangan: String): void
+    +searchByAnggota(noAnggota: String, keyword: String): List~SimpananRow~
+  }
+  class PinjamanDAO {
+    +getAnggotaAktif(): List~AnggotaPilihan~
+    +insert(noAnggota: String, jumlah: BigDecimal, tenor: int, bunga: BigDecimal, angsuran: BigDecimal, tujuan: String): void
+    +searchByAnggota(noAnggota: String, keyword: String): List~PinjamanRow~
+  }
+  class AngsuranDAO {
+    +getPinjamanAktif(): List~PinjamanPilihan~
+    +getPinjamanInfo(idPinjaman: int): PinjamanInfo
+    +getAngsuranBerikutnya(idPinjaman: int): int
+    +insertAngsuran(idPinjaman: int, angsuranKe: int, tanggal: Date, jumlah: BigDecimal, keterangan: String): void
+    +getRiwayatAngsuran(idPinjaman: int): List~AngsuranRow~
+  }
+  class AgunanDAO {
+    +search(jenis: String, status: String): List~AgunanRow~
+    +getById(idAgunan: int): AgunanData
+    +insert(data: AgunanData): void
+    +update(data: AgunanData): int
+    +delete(idAgunan: int): int
+    +getPinjamanAktif(): List~PinjamanPilihan~
+  }
+  class TransaksiDAO {
+    +search(jenis: String, tanggal: Date, search: String): HasilTransaksi
+  }
+  class DashboardDAO {
+    +getRingkasan(): RingkasanDashboard
+    +getAktivitasTerbaru(): List~AktivitasTerbaru~
+    +getGrafikSimpananEnamBulan(): Map~String, BigDecimal~
+  }
+  class DashboardAnggotaDAO {
+    +getProfil(idAnggota: int): ProfilAnggota
+    +getRingkasan(idAnggota: int): RingkasanAnggota
+    +getRiwayatSimpanan(idAnggota: int): List~RiwayatSimpanan~
+    +getRiwayatPinjaman(idAnggota: int): List~RiwayatPinjaman~
+    +getRiwayatAngsuran(idAnggota: int): List~RiwayatAngsuran~
+  }
+  class LaporanDAO {
+    +getJenisSimpanan(): List~String~
+    +getLaporan(filter: Filter): TabelLaporan
+  }
+  class JasperReportDAO {
+    +buatLaporan(reportStream: InputStream, parameter: Map): Object
+  }
+  class PengaturanDAO {
+    +getKonfigurasi(): Data
+    +simpanKonfigurasi(...): void
+  }
+  class DatabaseMigrationDAO {
+    +pastikanKolomPetugasTransaksi(connection: Connection): void
+  }
+  class LoginResult <<record>>
+  class AnggotaData <<record>>
+  class DetailAnggota <<record>>
+  class UserData <<record>>
+  class RoleData <<record>>
+  class AnggotaSignupInfo <<record>>
+  class AnggotaUserPilihan <<record>>
+}
+
+package view {
+  class Login <<JFrame>>
+  class Dashboard <<JFrame>>
+  class DashboardAnggota <<JFrame>>
+  class DashboardPanel <<JPanel>>
+  class ManajemenAnggota <<JPanel>>
+  class FormPengisian <<JFrame>>
+  class ManajemenSimpanan <<JPanel>>
+  class ManajemenPinjaman <<JPanel>>
+  class ManajemenAgunan <<JFrame>>
+  class FormPengisianAgunan <<JFrame>>
+  class Angsuran <<JPanel>>
+  class Transaksi <<JPanel>>
+  class Laporan <<JPanel>>
+  class Pengaturan <<JPanel>>
+  class FormPengisianUser <<JFrame>>
+  class FormLengkapiDataDiri <<JFrame>>
+  class PengaturanSistem <<utility>>
+  class ProfileKoperasi <<JFrame>>
+}
+
+Main ..> Login
+Main ..> Dashboard
+Main ..> DashboardAnggota
+Main ..> SesiLogin
+
+Login --> UserDAO
+Login ..> SesiLogin
+Dashboard *-- DashboardPanel
+Dashboard *-- ManajemenAnggota
+Dashboard *-- ManajemenSimpanan
+Dashboard *-- ManajemenPinjaman
+Dashboard *-- ManajemenAgunan
+Dashboard *-- Angsuran
+Dashboard *-- Transaksi
+Dashboard *-- Laporan
+Dashboard *-- Pengaturan
+DashboardAnggota --> DashboardAnggotaDAO
+DashboardAnggota --> AnggotaDAO
+DashboardAnggota ..> FormLengkapiDataDiri
+
+ManajemenAnggota --> AnggotaDAO
+ManajemenAnggota ..> FormPengisian
+FormPengisian --> AnggotaDAO
+ManajemenSimpanan --> SimpananDAO
+ManajemenPinjaman --> PinjamanDAO
+ManajemenAgunan --> AgunanDAO
+ManajemenAgunan ..> FormPengisianAgunan
+FormPengisianAgunan --> AgunanDAO
+Angsuran --> AngsuranDAO
+Transaksi --> TransaksiDAO
+Laporan --> LaporanDAO
+Laporan --> JasperReportDAO
+Pengaturan --> UserDAO
+Pengaturan --> PengaturanDAO
+FormPengisianUser --> UserDAO
+FormLengkapiDataDiri --> AnggotaDAO
+PengaturanSistem --> PengaturanDAO
+
+UserDAO --> NomorAnggotaDAO
+AnggotaDAO --> NomorAnggotaDAO
+
+UserDAO ..> Koneksi
+AnggotaDAO ..> Koneksi
+NomorAnggotaDAO ..> Koneksi
+SimpananDAO ..> Koneksi
+PinjamanDAO ..> Koneksi
+AgunanDAO ..> Koneksi
+AngsuranDAO ..> Koneksi
+TransaksiDAO ..> Koneksi
+DashboardDAO ..> Koneksi
+DashboardAnggotaDAO ..> Koneksi
+LaporanDAO ..> Koneksi
+JasperReportDAO ..> Koneksi
+PengaturanDAO ..> Koneksi
+@enduml
