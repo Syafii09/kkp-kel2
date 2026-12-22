@@ -42,6 +42,12 @@ public class DashboardPanel extends javax.swing.JPanel {
         panelGrafik.setLayout(new BorderLayout());
         loadRingkasanDashboard();
         loadGrafikTransaksi();
+        addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                loadRingkasanDashboard();
+                loadGrafikTransaksi();
+            }
+        });
     }
 
     private void setupCardStyles() {
@@ -133,9 +139,13 @@ public class DashboardPanel extends javax.swing.JPanel {
 
     private void aturTampilanChart(JFreeChart chart, BigDecimal nilaiMaksimum) {
         chart.setBackgroundPaint(java.awt.Color.WHITE);
-        chart.getTitle().setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
+        chart.getTitle().setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 16));
 
         CategoryPlot plot = chart.getCategoryPlot();
+        for (var axis : new org.jfree.chart.axis.Axis[]{plot.getDomainAxis(), plot.getRangeAxis()}) {
+            axis.setTickLabelFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 14));
+            axis.setLabelFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 15));
+        }
         plot.setBackgroundPaint(java.awt.Color.WHITE);
         plot.setOutlineVisible(false);
         plot.setRangeGridlinePaint(new java.awt.Color(220, 220, 220));
@@ -200,7 +210,7 @@ public class DashboardPanel extends javax.swing.JPanel {
         setBackground(new java.awt.Color(241, 245, 249));
         setPreferredSize(new java.awt.Dimension(730, 331));
 
-        jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
         jLabel4.setText(" Koperasi Raya Abadi Saudara");
         jLabel4.setPreferredSize(new java.awt.Dimension(50, 50));
 
@@ -210,11 +220,11 @@ public class DashboardPanel extends javax.swing.JPanel {
         jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(204, 204, 204)));
         jPanel2.setPreferredSize(new java.awt.Dimension(200, 100));
 
-        jLabel2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         jLabel2.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel2.setText("Kas Masuk Hari Ini");
 
-        LblKasMasuk.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        LblKasMasuk.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
         LblKasMasuk.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         LblKasMasuk.setText("Rp. 10.000.000");
         LblKasMasuk.setMaximumSize(new java.awt.Dimension(133, 25));
@@ -255,11 +265,11 @@ public class DashboardPanel extends javax.swing.JPanel {
         jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(204, 204, 204)));
         jPanel3.setPreferredSize(new java.awt.Dimension(200, 100));
 
-        jLabel3.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        jLabel3.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         jLabel3.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel3.setText("Total Dana Pinjaman");
 
-        LblDanaPinjaman.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        LblDanaPinjaman.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
         LblDanaPinjaman.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         LblDanaPinjaman.setText("Rp. 100.000.000");
         LblDanaPinjaman.setPreferredSize(new java.awt.Dimension(14, 16));
@@ -276,7 +286,7 @@ public class DashboardPanel extends javax.swing.JPanel {
             .addGroup(jPanel3Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(LblDanaPinjaman, javax.swing.GroupLayout.DEFAULT_SIZE, 166, Short.MAX_VALUE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel6, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -298,12 +308,12 @@ public class DashboardPanel extends javax.swing.JPanel {
         jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(204, 204, 204)));
         jPanel1.setPreferredSize(new java.awt.Dimension(200, 100));
 
-        jLabel1.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel1.setText("Total Anggota");
         jLabel1.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
 
-        LblTotalAnggota.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        LblTotalAnggota.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
         LblTotalAnggota.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         LblTotalAnggota.setText("11");
         LblTotalAnggota.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -393,7 +403,7 @@ public class DashboardPanel extends javax.swing.JPanel {
         logo1.setLayout(logo1Layout);
         logo1Layout.setHorizontalGroup(
             logo1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 186, Short.MAX_VALUE)
+            .addGap(0, 222, Short.MAX_VALUE)
         );
         logo1Layout.setVerticalGroup(
             logo1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -407,7 +417,7 @@ public class DashboardPanel extends javax.swing.JPanel {
             .addGroup(jPanel7Layout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(logo1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(11, Short.MAX_VALUE))
+                .addContainerGap())
         );
         jPanel7Layout.setVerticalGroup(
             jPanel7Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -457,7 +467,7 @@ public class DashboardPanel extends javax.swing.JPanel {
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 30, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jPanel5, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)

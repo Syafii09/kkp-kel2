@@ -168,7 +168,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel1.setText("Input Simpanan");
 
-        cbjenis.setEditable(true);
+        cbjenis.setEditable(false);
         cbjenis.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "-- select --" }));
         cbjenis.setMaximumSize(new java.awt.Dimension(72, 22));
         cbjenis.setMinimumSize(new java.awt.Dimension(0, 0));
@@ -366,8 +366,10 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         try {
             simpananDAO.insert(noAnggota, jenisSimpanan, nominal, tfKeterangan.getText().trim());
             JOptionPane.showMessageDialog(this, "Data simpanan berhasil disimpan.");
-            resetFormSimpanan();
-            loadDataSimpanan(jTextField5.getText().trim());
+            tfKeterangan.setText("");
+            if (tfNominal.isEditable()) tfNominal.setText("");
+            jTextField5.setText("");
+            loadDataSimpanan("");
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
                     this,
@@ -490,6 +492,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     String keyword = editor.getText();
+                    if (pilihanAnggota.contains(keyword)) return;
                     List<String> hasil = new ArrayList<>();
 
                     for (String pilihan : pilihanAnggota) {
@@ -499,7 +502,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
                     }
 
                     isiModelComboAnggota(hasil, keyword);
-                    if (!keyword.isBlank()) {
+                    if (!keyword.isBlank() && editor.isFocusOwner() && editor.isShowing()) {
                         cbNoanggota.showPopup();
                     }
                 });
@@ -584,22 +587,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
     }
 
     private BigDecimal parseNominal(String value) {
-        if (value == null || value.isBlank()) {
-            return BigDecimal.ZERO;
-        }
-
-        String cleaned = value
-                .replace("Rp", "")
-                .replace("rp", "")
-                .replace(".", "")
-                .replace(",", ".")
-                .trim();
-
-        try {
-            return new BigDecimal(cleaned);
-        } catch (NumberFormatException ex) {
-            return BigDecimal.ZERO;
-        }
+        return PengaturanSistem.nominalTransaksi(value);
     }
 
     private String formatRupiah(BigDecimal value) {

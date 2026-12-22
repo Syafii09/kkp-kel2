@@ -8,8 +8,6 @@ import dao.SHUDAO.Hasil;
 import java.text.NumberFormat;
 import java.time.Year;
 import java.util.ArrayDeque;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import javax.swing.*;
@@ -25,27 +23,44 @@ public class SHU extends JPanel {
     private final NumberFormat angka = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"));
     private final DefaultTableModel model;
     private Hasil hasil;
-    private enum Aksi { SINKRON, HITUNG, SIMPAN, LAPORAN }
+    private enum Aksi { SINKRON, SIMPAN, LAPORAN }
     private final ArrayDeque<Aksi> antrean = new ArrayDeque<>();
-    private final Map<Integer, BigDecimal> simulasi = new HashMap<>();
     private boolean sibuk;
 
     public SHU() {
         initComponents();
         model = (DefaultTableModel) tblSHU.getModel();
         if (java.beans.Beans.isDesignTime()) return;
+        var rincian = new JButton("Estimasi dari transaksi");
+        rincian.addActionListener(e -> tampilkanEstimasi());
+        pnlFilter.add(rincian);
         tataHalaman();
         tataTabel();
         int sekarang = Year.now().getValue();
         for (int tahun = sekarang; tahun >= 1901; tahun--) cmbTahunBuku.addItem(tahun);
         cmbTahunBuku.addActionListener(e -> sinkronkan());
-        btnHitungSHU.addActionListener(e -> jalankan(Aksi.HITUNG));
         btnSimpanHasil.addActionListener(e -> jalankan(Aksi.SIMPAN));
         btnLihatLaporan.addActionListener(e -> jalankan(Aksi.LAPORAN));
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing())
                 sinkronkan();
         });
+    }
+
+    private void tampilkanEstimasi() {
+        int tahun=(Integer)cmbTahunBuku.getSelectedItem();
+        try {
+            var usaha=new SHUDAO().estimasi(tahun);
+            JOptionPane.showMessageDialog(this,
+                "Bunga diterima     Rp"+angka.format(usaha.bunga())+
+                "\nPendapatan lain   Rp"+angka.format(usaha.pendapatan())+
+                "\nBiaya operasional   Rp"+angka.format(usaha.biaya())+
+                "\nEstimasi SHU sebelum pajak   Rp"+angka.format(usaha.neto())+
+                "\n\nEstimasi ini tidak membagikan dana kepada anggota.",
+                "Tahun buku "+tahun,JOptionPane.INFORMATION_MESSAGE);
+        } catch(java.sql.SQLException | RuntimeException ex) {
+            JOptionPane.showMessageDialog(this,ex.getMessage());
+        }
     }
 
     private void tataHalaman() {
@@ -85,7 +100,7 @@ public class SHU extends JPanel {
         txtCariAnggota.putClientProperty("JTextField.leadingIcon", ikonCari());
         txtCariAnggota.setFont(font);
         txtCariAnggota.setPreferredSize(new Dimension(220, txtCariAnggota.getPreferredSize().height));
-        for (JButton b : new JButton[]{btnHitungSHU,btnLihatLaporan,btnSimpanHasil}) {
+        for (JButton b : new JButton[]{btnLihatLaporan,btnSimpanHasil}) {
             boolean utama = b == btnSimpanHasil;
             b.setFont(font.deriveFont(Font.BOLD,16f));
             b.setForeground(utama ? Color.WHITE : BLUE);
@@ -185,12 +200,11 @@ public class SHU extends JPanel {
         sibuk = true;
         cmbTahunBuku.setEnabled(false);
         int tahun = (Integer)cmbTahunBuku.getSelectedItem();
-        BigDecimal manual = simulasi.get(tahun);
         new SwingWorker<SHUDAO.Ringkasan,Void>() {
             private net.sf.jasperreports.engine.JasperPrint print;
 
             protected SHUDAO.Ringkasan doInBackground() throws Exception {
-                SHUDAO.Ringkasan data = new SHUDAO().proses(tahun, manual, aksi == Aksi.SIMPAN);
+                SHUDAO.Ringkasan data = new SHUDAO().proses(tahun, aksi == Aksi.SIMPAN);
                 if (aksi == Aksi.LAPORAN)
                     print = LaporanSHU.buat(data.hasil(), data.tersimpan());
                 return data;
@@ -200,19 +214,16 @@ public class SHU extends JPanel {
                 try {
                     hasil = get().hasil();
                     tampilkan();
+                    boolean arsip=hasil.alokasi()!=null;
+                    btnSimpanHasil.setEnabled(!arsip && !hasil.saldo().isEmpty());
+                    btnLihatLaporan.setEnabled(!hasil.saldo().isEmpty());
+                    lblCatatan.setText(arsip ? "Arsip SHU tersimpan" : "Nominal dalam rupiah");
                     switch (aksi) {
                         case SIMPAN -> {
-                            simulasi.remove(tahun);
-                            String pesan = hasil.alokasi() == null
-                                    ? "Draft SHU tersimpan (Belum Dihitung)." : "Hasil SHU tersimpan.";
-                            JOptionPane.showMessageDialog(SHU.this, pesan);
+                            JOptionPane.showMessageDialog(SHU.this, "Draf simpanan SHU tersimpan.");
                         }
                         case LAPORAN -> {
                             if (isShowing()) LaporanSHU.preview(SHU.this, print, tahun);
-                        }
-                        case HITUNG -> {
-                            if (hasil.total().signum() > 0) hitung();
-                            else JOptionPane.showMessageDialog(SHU.this, "Tidak ada saldo simpanan untuk tahun " + tahun + ".");
                         }
                         default -> {}
                     }
@@ -237,32 +248,6 @@ public class SHU extends JPanel {
                 }
             }
         }.execute();
-    }
-
-    private void hitung() {
-        JPanel form = new JPanel(new GridLayout(0,2,12,8));
-        form.add(new JLabel("Tahun Buku"));
-        form.add(new JLabel(String.valueOf(hasil.tahun())));
-        form.add(new JLabel("Total Simpanan"));
-        form.add(new JLabel(lblTotalSimpanan.getText()));
-        form.add(new JLabel("Jumlah Anggota"));
-        form.add(new JLabel(lblJumlahAnggota.getText()));
-        form.add(new JLabel("Alokasi Jasa Modal (Rp)"));
-        JTextField input = new JTextField(16);
-        if (hasil.alokasi() != null) input.setText(angka.format(hasil.alokasi()));
-        form.add(input);
-        while (JOptionPane.showOptionDialog(this, form, "Hitung SHU", JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE, null, new String[]{"Hitung","Batal"}, "Hitung") == 0) {
-            String nilai = input.getText().trim().replaceFirst("(?i)^Rp\\s*", "");
-            String digit = nilai.replace(".", "");
-            if (nilai.matches("[0-9]+|[0-9]{1,3}(\\.[0-9]{3})+") && digit.length() <= 20) {
-                hasil = SHUDAO.hitung(hasil.tahun(), hasil.saldo(), new BigDecimal(digit));
-                simulasi.put(hasil.tahun(), hasil.alokasi());
-                tampilkan();
-                return;
-            }
-            JOptionPane.showMessageDialog(this,"Masukkan rupiah bulat nonnegatif, maksimal 20 digit.");
-        }
     }
 
     private void tampilkan() {
@@ -307,7 +292,6 @@ public class SHU extends JPanel {
         lblCatatan = new javax.swing.JLabel();
         pnlTombol = new javax.swing.JPanel();
         btnLihatLaporan = new javax.swing.JButton();
-        btnHitungSHU = new javax.swing.JButton();
         btnSimpanHasil = new javax.swing.JButton();
 
         setLayout(new java.awt.BorderLayout());
@@ -359,7 +343,7 @@ public class SHU extends JPanel {
 
         pnlPencarian.setLayout(new java.awt.BorderLayout());
 
-        lblRincian.setText("Rincian Jasa Modal Anggota");
+        lblRincian.setText("Rincian Simpanan Anggota");
         pnlPencarian.add(lblRincian, java.awt.BorderLayout.CENTER);
         pnlPencarian.add(txtCariAnggota, java.awt.BorderLayout.EAST);
 
@@ -433,8 +417,6 @@ public class SHU extends JPanel {
         btnLihatLaporan.setText("Lihat Laporan SHU");
         pnlTombol.add(btnLihatLaporan);
 
-        btnHitungSHU.setText("Hitung SHU");
-        pnlTombol.add(btnHitungSHU);
 
         btnSimpanHasil.setText("Simpan Hasil");
         pnlTombol.add(btnSimpanHasil);
@@ -445,7 +427,6 @@ public class SHU extends JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnHitungSHU;
     private javax.swing.JButton btnLihatLaporan;
     private javax.swing.JButton btnSimpanHasil;
     private javax.swing.JComboBox<Integer> cmbTahunBuku;

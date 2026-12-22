@@ -55,7 +55,7 @@ public class SimpananDAO {
     }
 
     public List<String> getJenisSimpanan() throws SQLException {
-        String sql = "SELECT nama_jenis FROM jenis_simpanan ORDER BY id_jenis_simpanan ASC";
+        String sql = "SELECT nama_jenis FROM jenis_simpanan WHERE nama_jenis IN ('Simpanan Pokok','Simpanan Wajib') ORDER BY nama_jenis";
 
         try (Connection connection = Koneksi.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
@@ -88,6 +88,11 @@ public class SimpananDAO {
     }
 
     public void insert(String noAnggota, String jenisSimpanan, BigDecimal nominal, String keterangan) throws SQLException {
+        if (nominal == null || nominal.signum() <= 0 || nominal.scale() > 2)
+            throw new SQLException("Nominal harus positif dengan maksimal dua angka desimal.");
+        if (!"Simpanan Pokok".equals(jenisSimpanan) && !"Simpanan Wajib".equals(jenisSimpanan)) {
+            throw new SQLException("Pilih Simpanan Pokok atau Simpanan Wajib.");
+        }
         try (Connection connection = Koneksi.getConnection()) {
             migrationDAO.pastikanKolomPetugasTransaksi(connection);
             connection.setAutoCommit(false);
@@ -152,7 +157,7 @@ public class SimpananDAO {
     }
 
     private int getIdAnggota(Connection connection, String noAnggota) throws SQLException {
-        String sql = "SELECT id_anggota FROM anggota WHERE no_anggota = ? AND status = 'Aktif' LIMIT 1";
+        String sql = "SELECT id_anggota FROM anggota WHERE no_anggota = ? AND status = 'Aktif' LIMIT 1 FOR UPDATE";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, noAnggota);
             try (ResultSet result = statement.executeQuery()) {

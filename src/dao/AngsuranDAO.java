@@ -46,6 +46,30 @@ public class AngsuranDAO {
         }
     }
 
+    private static final String[] ANGKA = {"", "satu", "dua", "tiga", "empat", "lima",
+            "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"};
+
+    public static String labelPembayaran(int nomor) {
+        if (nomor <= 0) throw new IllegalArgumentException("Nomor pembayaran tidak valid.");
+        if (nomor == 1) return "Pembayaran pertama";
+        if (nomor >= 100) return "Pembayaran ke-" + nomor;
+        int unit = nomor % 10;
+        String angka = nomor < 12 ? ANGKA[nomor]
+                : nomor < 20 ? ANGKA[unit] + " belas"
+                : ANGKA[nomor / 10] + " puluh" + (unit == 0 ? "" : " " + ANGKA[unit]);
+        return "Pembayaran ke" + angka;
+    }
+
+    private static String keteranganPembayaran(int nomor, String tambahan, boolean lunas) {
+        String label = labelPembayaran(nomor);
+        String isi = tambahan == null ? "" : tambahan.strip();
+        if (isi.equals(label) || isi.startsWith(label + " ") || isi.startsWith(label + "-"))
+            isi = isi.substring(label.length()).strip().replaceFirst("^[-:] *", "");
+        String hasil = (lunas ? "Pembayaran terakhir berhasil (ke-" + nomor + ")" : label + " berhasil") + (isi.isEmpty() ? "" : " - " + isi);
+        if (hasil.length() > 255) throw new IllegalArgumentException("Keterangan terlalu panjang. Maksimal 255 karakter termasuk nomor pembayaran.");
+        return hasil;
+    }
+
     public int getAngsuranBerikutnya(int idPinjaman) throws SQLException {
         try (Connection connection = Koneksi.getConnection()) {
             return getAngsuranBerikutnya(connection, idPinjaman);
@@ -59,9 +83,25 @@ public class AngsuranDAO {
             connection.setAutoCommit(false);
 
             try {
+                try (var lock=connection.prepareStatement("SELECT status,tanggal_pinjaman,CURDATE() FROM pinjaman WHERE id_pinjaman=? FOR UPDATE")) {
+                    lock.setInt(1,idPinjaman);
+                    try(var r=lock.executeQuery()) {
+                        if (!r.next() || !"Aktif".equals(r.getString(1))) throw new SQLException("Pinjaman tidak aktif.");
+                        if (tanggalBayar == null) throw new SQLException("Pilih tanggal pembayaran.");
+                        var hari = new Date(tanggalBayar.getTime()).toLocalDate();
+                        if (hari.isBefore(r.getDate(2).toLocalDate()) || hari.isAfter(r.getDate(3).toLocalDate()))
+                            throw new SQLException("Tanggal bayar harus antara tanggal pencairan dan hari ini.");
+                    }
+                }
                 PinjamanInfo pinjaman = getPinjamanInfo(connection, idPinjaman);
+                if (angsuranKe!=getAngsuranBerikutnya(connection,idPinjaman))
+                    throw new SQLException("Nomor pembayaran berubah. Muat ulang data.");
+                if (jumlahBayar.signum()<=0 || jumlahBayar.scale()>2 || jumlahBayar.compareTo(pinjaman.sisaPinjaman())>0)
+                    throw new SQLException("Pembayaran harus positif dan maksimal sebesar sisa kewajiban.");
+                keterangan = keteranganPembayaran(angsuranKe, keterangan,
+                        jumlahBayar.compareTo(pinjaman.sisaPinjaman()) == 0);
                 int idAngsuran = insertAngsuran(connection, idPinjaman, angsuranKe, tanggalBayar, jumlahBayar, keterangan);
-                insertTransaksiAngsuran(connection, pinjaman.idAnggota(), idAngsuran, jumlahBayar, keterangan);
+                insertTransaksiAngsuran(connection, pinjaman.idAnggota(), idAngsuran, jumlahBayar, keterangan, tanggalBayar);
 
                 BigDecimal sisaSetelahBayar = pinjaman.sisaPinjaman().subtract(jumlahBayar);
                 if (sisaSetelahBayar.compareTo(BigDecimal.ZERO) <= 0) {
@@ -105,12 +145,9 @@ public class AngsuranDAO {
 
     private PinjamanInfo getPinjamanInfo(Connection connection, int idPinjaman) throws SQLException {
         String sql = """
-                SELECT p.id_anggota, p.jumlah_pinjaman, p.angsuran_per_bulan,
-                       COALESCE(SUM(a.jumlah_bayar), 0) AS total_dibayar
-                FROM pinjaman p
-                LEFT JOIN angsuran a ON a.id_pinjaman = p.id_pinjaman
-                WHERE p.id_pinjaman = ?
-                GROUP BY p.id_pinjaman, p.id_anggota, p.jumlah_pinjaman, p.angsuran_per_bulan
+                SELECT p.id_anggota,p.kewajiban,p.angsuran_per_bulan,p.tenor_bulan,v.total_dibayar
+                FROM v_akad p JOIN v_sisa_pinjaman v USING(id_pinjaman)
+                WHERE p.id_pinjaman=?
                 """;
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -119,7 +156,7 @@ public class AngsuranDAO {
                 if (result.next()) {
                     return new PinjamanInfo(
                             result.getInt("id_anggota"),
-                            result.getBigDecimal("jumlah_pinjaman"),
+                            result.getBigDecimal("kewajiban"), result.getInt("tenor_bulan"),
                             result.getBigDecimal("angsuran_per_bulan"),
                             result.getBigDecimal("total_dibayar")
                     );
@@ -167,11 +204,11 @@ public class AngsuranDAO {
     }
 
     private void insertTransaksiAngsuran(Connection connection, int idAnggota, int idAngsuran,
-            BigDecimal jumlahBayar, String keterangan) throws SQLException {
+            BigDecimal jumlahBayar, String keterangan, java.util.Date tanggalBayar) throws SQLException {
         String sql = """
                 INSERT INTO transaksi (
-                  jenis_transaksi, id_anggota, id_user, referensi_tabel, referensi_id, debet, kredit, keterangan
-                ) VALUES ('Angsuran', ?, ?, 'angsuran', ?, ?, 0, ?)
+                  jenis_transaksi, id_anggota, id_user, referensi_tabel, referensi_id, debet, kredit, keterangan, tanggal
+                ) VALUES ('Angsuran', ?, ?, 'angsuran', ?, ?, 0, ?, ?)
                 """;
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -180,6 +217,7 @@ public class AngsuranDAO {
             statement.setInt(3, idAngsuran);
             statement.setBigDecimal(4, jumlahBayar);
             statement.setString(5, keterangan);
+            statement.setDate(6, new Date(tanggalBayar.getTime()));
             statement.executeUpdate();
         }
     }
@@ -199,7 +237,7 @@ public class AngsuranDAO {
         }
     }
 
-    public record PinjamanInfo(int idAnggota, BigDecimal jumlahPinjaman,
+    public record PinjamanInfo(int idAnggota, BigDecimal jumlahPinjaman, int tenor,
                                BigDecimal angsuranPerBulan, BigDecimal totalDibayar) {
         public PinjamanInfo {
             jumlahPinjaman = jumlahPinjaman == null ? BigDecimal.ZERO : jumlahPinjaman;
@@ -207,8 +245,21 @@ public class AngsuranDAO {
             totalDibayar = totalDibayar == null ? BigDecimal.ZERO : totalDibayar;
         }
 
+        public int perkiraanSisaAngsuran() {
+            if (sisaPinjaman().signum() == 0) return 0;
+            if (angsuranPerBulan.signum() <= 0) return 1;
+            var dibayar = totalDibayar.divideAndRemainder(angsuranPerBulan);
+            if (dibayar[1].signum() == 0 && dibayar[0].intValue() < tenor)
+                return tenor - dibayar[0].intValue();
+            return sisaPinjaman().divide(angsuranPerBulan, 0, java.math.RoundingMode.CEILING).intValue();
+        }
+
+        public BigDecimal tagihanBerikutnya() {
+            return perkiraanSisaAngsuran() <= 1 ? sisaPinjaman() : angsuranPerBulan.min(sisaPinjaman());
+        }
+
         public BigDecimal sisaPinjaman() {
-            return jumlahPinjaman.subtract(totalDibayar);
+            return jumlahPinjaman.subtract(totalDibayar).max(BigDecimal.ZERO);
         }
     }
 

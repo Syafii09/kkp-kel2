@@ -125,8 +125,7 @@ CREATE TABLE `jenis_simpanan` (
 
 INSERT INTO `jenis_simpanan` (`id_jenis_simpanan`, `nama_jenis`, `keterangan`) VALUES
 (1, 'Simpanan Pokok', 'Simpanan awal anggota'),
-(2, 'Simpanan Wajib', 'Simpanan rutin anggota'),
-(3, 'Simpanan Sukarela', 'Simpanan tambahan anggota');
+(2, 'Simpanan Wajib', 'Simpanan rutin anggota');
 
 -- --------------------------------------------------------
 

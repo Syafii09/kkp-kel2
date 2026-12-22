@@ -175,12 +175,12 @@ ORDER BY $P!{ORDER_SIMPANAN};]]>
 			<textField>
 				<reportElement x="279" y="0" width="100" height="20" uuid="e90a980e-9c30-4d8a-a041-42d13f0057bd"/>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($F{saldo})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("id-ID"))).format($F{saldo})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="179" y="0" width="100" height="20" uuid="356f2820-fb61-4d1f-af4c-70138542b119"/>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($F{nominal})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("id-ID"))).format($F{nominal})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="100" y="0" width="79" height="20" uuid="7d684c8e-4ce7-499b-b7a7-178ce92d1561"/>
@@ -227,7 +227,7 @@ ORDER BY $P!{ORDER_SIMPANAN};]]>
 			<textField>
 				<reportElement x="110" y="0" width="445" height="20" uuid="454aa72b-db2e-45b4-bc37-f1bd0f4dee95"/>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($V{Total})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("id-ID"))).format($V{Total})]]></textFieldExpression>
 			</textField>
 			<textField pattern="EEEEE dd MMMMM yyyy">
 				<reportElement x="440" y="52" width="115" height="20" uuid="3004aeee-9034-4002-9051-07e46ac8941d"/>

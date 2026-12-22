@@ -33,6 +33,10 @@ public class Dashboard extends javax.swing.JFrame {
         this.groupUserLogin = groupUserLogin == null || groupUserLogin.isBlank() ? "-" : groupUserLogin;
         initComponents();
         getContentPane().setBackground(new java.awt.Color(241, 245, 249));
+        Transaksi.setFont(Transaksi.getFont().deriveFont(14f));
+        for (var menu : new javax.swing.JMenu[]{jmhelp, jmusermenu}) menu.setFont(menu.getFont().deriveFont(14f));
+        for (var link : new javax.swing.JLabel[]{Lcr, LPrivacypolicy, LTos})
+            link.setFont(link.getFont().deriveFont(13f));
         setupTabStyle();
         getRootPane().putClientProperty("JRootPane.menuBarEmbedded", Boolean.FALSE);
         setTitle(PengaturanSistem.muat().namaKoperasi());
@@ -415,7 +419,7 @@ public class Dashboard extends javax.swing.JFrame {
             .addGap(0, 625, Short.MAX_VALUE)
         );
 
-        Transaksi.addTab("Manajemen Anggota", jpManggota);
+        Transaksi.addTab("Anggota", jpManggota);
 
         jpMsimpanan.setOpaque(false);
 

@@ -32,6 +32,8 @@ public class Transaksi extends javax.swing.JPanel {
         utils.TableStyleUtil.apply(tabeltransaksi);
         tabeltransaksi.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         btnDelete.addActionListener(e -> hapusTransaksi());
+        pasangPeriode();
+        cbJenTransaksi.addItem("Lainnya");
         aktifkanFilterRealtime();
         loadDataTransaksi();
     }
@@ -191,10 +193,14 @@ public class Transaksi extends javax.swing.JPanel {
             return;
         }
         TransaksiDAO.TransaksiRow row = dataTransaksi.get(tabeltransaksi.convertRowIndexToModel(pilihan));
+        if (!"Lainnya".equals(row.jenisTransaksi())) {
+            JOptionPane.showMessageDialog(this, "Transaksi terkait simpanan, pinjaman atau angsuran tidak dapat dihapus terpisah.");
+            return;
+        }
         String pesan = "Hapus transaksi " + row.jenisTransaksi() + " #" + row.idTransaksi()
                 + " pada " + row.tanggal() + "?\nDebet: " + formatRupiah(row.debet())
                 + "    Kredit: " + formatRupiah(row.kredit())
-                + "\nData sumber tetap ada. Penghapusan ini tidak dapat dibatalkan.";
+                + "\nPenghapusan ini tidak dapat dibatalkan.";
         if (JOptionPane.showConfirmDialog(this, pesan, "Konfirmasi Hapus",
                 JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
             return;
@@ -211,6 +217,53 @@ public class Transaksi extends javax.swing.JPanel {
         }
     }
 
+    private final javax.swing.JComboBox<String> bulan=new javax.swing.JComboBox<>(new String[]{
+        "Semua bulan","Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"});
+    private final javax.swing.JTextField tahun=new javax.swing.JTextField(5);
+    private final javax.swing.JLabel neto=new javax.swing.JLabel();
+    private void pasangPeriode(){
+        var panel=new javax.swing.JPanel(new java.awt.BorderLayout());
+        ((javax.swing.GroupLayout)getLayout()).replace(jScrollPane1,panel);
+        var bar=new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        bar.add(bulan);
+        bar.add(new javax.swing.JLabel("Tahun"));
+        bar.add(tahun);
+        var pilih=new javax.swing.JButton("Terapkan");
+        pilih.addActionListener(e->loadDataTransaksi());
+        tahun.addActionListener(e->loadDataTransaksi());
+        bulan.addActionListener(e->loadDataTransaksi());
+        bar.add(pilih);
+        var input=new javax.swing.JButton("Catat biaya / pendapatan");
+        input.addActionListener(e->catat());
+        bar.add(input);
+        bar.add(neto);
+        panel.add(bar,java.awt.BorderLayout.NORTH);
+        panel.add(jScrollPane1);
+        tabeltransaksi.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
+        tabeltransaksi.setModel(new DefaultTableModel(new String[]{"No","Tanggal","Jenis","No. anggota","Nama",
+            "Debet","Kredit","Tarif","Bunga akad","Angsuran/bln","Saldo simpanan","Sisa saat itu","Bunga masuk","Catatan","Keterangan"},0){
+            public boolean isCellEditable(int row,int col){return false;}
+        });
+        for(int i=0;i<tabeltransaksi.getColumnCount();i++)
+            tabeltransaksi.getColumnModel().getColumn(i).setPreferredWidth(i==0?45:i==1?170:i==14?420:i==13?210:145);
+        addHierarchyListener(e->{if(isShowing() && (e.getChangeFlags()&4)!=0)loadDataTransaksi();});
+    }
+
+    private void catat(){
+        var tipe=new javax.swing.JComboBox<>(new String[]{"Biaya operasional","Pendapatan lain"});
+        var uang=new javax.swing.JTextField();
+        var ket=new javax.swing.JTextField();
+        var hari=new javax.swing.JTextField(java.time.LocalDate.now().toString());
+        if(JOptionPane.showConfirmDialog(this,new Object[]{tipe,"Tanggal (YYYY-MM-DD)",hari,"Rupiah tanpa pemisah ribuan",uang,
+                "Keterangan / bukti",ket},"Transaksi SHU",JOptionPane.OK_CANCEL_OPTION)!=0)return;
+        try{
+            transaksiDAO.catat(tipe.getSelectedIndex()==0,PengaturanSistem.nominalTransaksi(uang.getText()),
+                ket.getText().trim(),java.sql.Date.valueOf(java.time.LocalDate.parse(hari.getText().trim())));
+            loadDataTransaksi();
+        }catch(SQLException|RuntimeException ex){JOptionPane.showMessageDialog(this,ex.getMessage());}
+    }
+    private String rupiah(BigDecimal nilai){return nilai==null?"—":formatRupiah(nilai);}
+
     private void loadDataTransaksi() {
         DefaultTableModel model = (DefaultTableModel) tabeltransaksi.getModel();
         model.setRowCount(0);
@@ -221,7 +274,10 @@ public class Transaksi extends javax.swing.JPanel {
             java.sql.Date tanggal = jdTanggal.getDate() == null ? null : new java.sql.Date(jdTanggal.getDate().getTime());
             String search = tfSearch.getText().trim();
 
-            TransaksiDAO.HasilTransaksi hasil = transaksiDAO.search(jenis, tanggal, search);
+            TransaksiDAO.HasilTransaksi hasil = transaksiDAO.search(jenis,tanggal,search,
+                    bulan.getSelectedIndex()==0?null:bulan.getSelectedIndex(),
+                    tahun.getText().isBlank()?null:Integer.valueOf(tahun.getText().trim()));
+            neto.setText("Arus neto "+formatRupiah(hasil.totalDebet().subtract(hasil.totalKredit())));
             dataTransaksi = hasil.rows();
             int nomor = 1;
             for (TransaksiDAO.TransaksiRow row : hasil.rows()) {
@@ -233,13 +289,16 @@ public class Transaksi extends javax.swing.JPanel {
                     row.nama(),
                     formatRupiah(row.debet()),
                     formatRupiah(row.kredit()),
-                    row.jenisTransaksi()
+                    row.tarif()==null?"—":row.tarif()+"% "+row.basis(),
+                    rupiah(row.bunga()),rupiah(row.cicilan()),rupiah(row.saldo()),rupiah(row.sisa()),rupiah(row.diterima()),
+                    row.catatan(),row.keterangan()
                 });
             }
 
             jLabel4.setText("Total Debet : " + formatRupiah(hasil.totalDebet()));
             jLabel5.setText("Total Kredit : " + formatRupiah(hasil.totalKredit()));
         } catch (SQLException | RuntimeException ex) {
+            neto.setText("");
             jLabel4.setText("Total Debet : -");
             jLabel5.setText("Total Kredit : -");
             JOptionPane.showMessageDialog(
@@ -279,7 +338,7 @@ public class Transaksi extends javax.swing.JPanel {
     private String formatRupiah(BigDecimal value) {
         BigDecimal angka = value == null ? BigDecimal.ZERO : value;
         NumberFormat format = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
-        format.setMaximumFractionDigits(0);
+        format.setMaximumFractionDigits(2);
         return format.format(angka);
     }
 

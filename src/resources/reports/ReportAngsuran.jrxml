@@ -184,7 +184,7 @@ ORDER BY $P!{ORDER_ANGSURAN};]]>
 			<textField>
 				<reportElement x="345" y="0" width="115" height="20" uuid="2cfe15c9-e015-499f-883c-27624316c0a3"/>
 				<textElement textAlignment="Right" verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($F{jumlah_bayar})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("id-ID"))).format($F{jumlah_bayar})]]></textFieldExpression>
 			</textField>
 			<textField>
 				<reportElement x="460" y="0" width="92" height="20" uuid="9f9ec9bf-4dcd-4d03-bfa8-17ced9685bed"/>

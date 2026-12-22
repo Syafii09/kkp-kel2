@@ -149,8 +149,8 @@
               </Properties>
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
-                  <JTabbedPaneConstraints tabName="Manajemen Anggota">
-                    <Property name="tabTitle" type="java.lang.String" value="Manajemen Anggota"/>
+                  <JTabbedPaneConstraints tabName="Anggota">
+                    <Property name="tabTitle" type="java.lang.String" value="Anggota"/>
                   </JTabbedPaneConstraints>
                 </Constraint>
               </Constraints>

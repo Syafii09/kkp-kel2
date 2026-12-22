@@ -37,11 +37,30 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         initComponents();
         utils.TableStyleUtil.apply(tabelDaftarpinjaman);
         setupCardStyles();
+        tabelDaftarpinjaman.setModel(new javax.swing.table.DefaultTableModel(
+                new String[]{"Nomor","Nama","Tanggal","Diajukan","Disetujui","Bulan","Angsuran/bln","Status"},0) {
+            @Override public boolean isCellEditable(int row,int col){return false;}
+        });
+        tabelDaftarpinjaman.getColumnModel().getColumn(0).setPreferredWidth(80);
+        tabelDaftarpinjaman.getColumnModel().getColumn(5).setMaxWidth(55);
         tfNamaPinjaman.setEditable(false);
+        jLabel8.setText("Pengajuan dan pinjaman");
+        jLabel5.setText("Bunga total (%)");
+        btnSimpanPinjaman.setText("Ajukan");
+        var panel=new javax.swing.JPanel(new java.awt.BorderLayout());
+        ((javax.swing.GroupLayout)jScrollPane1.getParent().getLayout()).replace(jScrollPane1,panel);
+        var bar=new javax.swing.JPanel(new java.awt.BorderLayout(8,0));
+        var tombol=new javax.swing.JButton("Daftar pengajuan");
+        tombol.addActionListener(e->proses());
+        bar.add(tombol,java.awt.BorderLayout.WEST);
+        bar.add(simulasi);
+        panel.add(bar,java.awt.BorderLayout.NORTH);
+        panel.add(jScrollPane1);
         cmbTenor.setEditable(false);
         cmbTenor.addActionListener(e -> {
             int bulan = tenorBulan();
-            tfBungaPinjaman.setText(bulan == 0 ? "" : bungaTenor(bulan) + "%");
+            simulasiAkad();
+            tfBungaPinjaman.setText(bulan == 0 ? "" : dao.Akad.tarif(bulan) + "%");
         });
         cmbJaminan.setEditable(false);
         perbaruiJaminan();
@@ -55,11 +74,11 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         aktifkanSearchComboAnggota();
         aktifkanSearchPinjaman();
         resetFormPinjaman();
-        kosongkanTabelPinjaman();
         addHierarchyListener(evt -> {
             if ((evt.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0
                     && isShowing()) {
                 muatComboAnggota();
+                loadDataPinjaman();
             }
         });
     }
@@ -393,7 +412,17 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         return jumlahPinjaman.compareTo(BigDecimal.valueOf(10_000_000)) >= 0;
     }
 
+    private void simulasiAkad() {
+        try {
+            int bulan=tenorBulan();
+            var a=dao.Akad.hitung(parseNominal(tfJumlahPinjaman.getText()),bulan,BigDecimal.valueOf(dao.Akad.tarif(bulan)));
+            simulasi.setText("Bunga "+formatRupiah(a.bunga())+" · Total "+formatRupiah(a.total())+" · Angsuran "+formatRupiah(a.angsuran()));
+        } catch(IllegalArgumentException e){simulasi.setText("Masukkan nominal dan pilih tenor.");}
+        simulasi.setToolTipText(simulasi.getText());
+    }
+
     private void perbaruiJaminan() {
+        simulasiAkad();
         boolean wajib = wajibJaminan(parseNominal(tfJumlahPinjaman.getText()));
         if (!wajib) {
             cmbJaminan.setSelectedIndex(0);
@@ -407,22 +436,47 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         return Integer.parseInt(tahun.replace(" Tahun", "")) * 12;
     }
 
-    private static int bungaTenor(int bulan) {
-        return switch (bulan) {
-            case 12 -> 6;
-            case 24 -> 12;
-            case 36 -> 18;
-            case 48, 60 -> 24;
-            default -> throw new IllegalArgumentException("Tenor tidak tersedia.");
-        };
+    private final javax.swing.JLabel simulasi=new javax.swing.JLabel();
+
+    private void proses(){
+        try {
+            var daftar=pinjamanDAO.menunggu();
+            if(daftar.isEmpty()){JOptionPane.showMessageDialog(this,"Tidak ada pengajuan menunggu.");return;}
+            var p=(PinjamanDAO.Permohonan)JOptionPane.showInputDialog(this,"Pilih pengajuan","Keputusan pinjaman",
+                    JOptionPane.PLAIN_MESSAGE,null,daftar.toArray(),daftar.getFirst());
+            if(p==null)return;
+            var nilai=new javax.swing.JTextField(p.nominal().toPlainString().replace('.',','));
+            int opsi=JOptionPane.showOptionDialog(this,new Object[]{p.toString(),"Tujuan "+p.tujuan(),"Nominal disetujui (Rp)",nilai},
+                    "Keputusan",JOptionPane.DEFAULT_OPTION,JOptionPane.QUESTION_MESSAGE,null,
+                    new String[]{"Setujui","Tolak","Batal"},"Batal");
+            if(opsi<0 || opsi>1)return;
+            BigDecimal nominal=opsi==0?parseNominal(nilai.getText()):null;
+            String pesan="Tolak pengajuan ini?";
+            if(opsi==0){
+                var akad=dao.Akad.hitung(nominal,p.bulan(),p.tarif());
+                pesan="Cairkan "+formatRupiah(nominal)+" dengan angsuran "+formatRupiah(akad.angsuran())+" per bulan?";
+            }
+            if(JOptionPane.showConfirmDialog(this,pesan,"Konfirmasi",JOptionPane.YES_NO_OPTION)!=0)return;
+            pinjamanDAO.putuskan(p.id(),nominal);
+            tampilkanHasil(p.anggota());
+            JOptionPane.showMessageDialog(this,nominal==null?"Pengajuan ditolak. Tidak ada pencairan.":"Pinjaman aktif. Pencairan sudah dicatat di Transaksi.");
+        } catch(SQLException|RuntimeException ex){JOptionPane.showMessageDialog(this,ex.getMessage());}
     }
 
     private void simpanDataPinjaman() {
+        String input=cbAnggotaPinjaman.getEditor().getItem().toString().trim();
+        for(String pilih:pilihanAnggota) {
+            if(pilih.equalsIgnoreCase(input) || pilih.split(" - ",2)[0].equalsIgnoreCase(input)){
+                cbAnggotaPinjaman.setSelectedItem(pilih);
+                isiNamaAnggotaTerpilih();
+                break;
+            }
+        }
         String noAnggota = getNoAnggotaTerpilih();
         BigDecimal jumlahPinjaman = parseNominal(tfJumlahPinjaman.getText());
         String keterangan = tfStatusPinjaman.getText().trim();
 
-        if (noAnggota.isEmpty() || tfNamaPinjaman.getText().trim().isEmpty()) {
+        if (!namaAnggotaByPilihan.containsKey(cbAnggotaPinjaman.getSelectedItem()) || noAnggota.isEmpty() || tfNamaPinjaman.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Pilih No. Anggota terlebih dahulu.", "Validasi", JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -445,17 +499,12 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
             return;
         }
 
-        BigDecimal bungaPersen = BigDecimal.valueOf(bungaTenor(tenor));
+        BigDecimal bungaPersen = BigDecimal.valueOf(dao.Akad.tarif(tenor));
         String jaminan = wajib ? (String) cmbJaminan.getSelectedItem() : null;
-        BigDecimal totalBunga = jumlahPinjaman.multiply(bungaPersen).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
-        BigDecimal totalPinjaman = jumlahPinjaman.add(totalBunga);
-        BigDecimal angsuranPerBulan = totalPinjaman.divide(new BigDecimal(tenor), 2, RoundingMode.HALF_UP);
-
         try {
-            pinjamanDAO.insert(noAnggota, jumlahPinjaman, tenor, bungaPersen, angsuranPerBulan, keterangan, jaminan);
-            JOptionPane.showMessageDialog(this, "Data pinjaman berhasil disimpan.\nAngsuran/Bulan: " + formatRupiah(angsuranPerBulan));
-            resetFormPinjaman();
-            loadDataPinjaman(TfSearchpinjaman.getText().trim());
+            pinjamanDAO.ajukan(noAnggota,jumlahPinjaman,tenor,bungaPersen,keterangan,jaminan);
+            tampilkanHasil(noAnggota);
+            JOptionPane.showMessageDialog(this,"Pengajuan tersimpan. Klik Daftar pengajuan untuk menyetujui atau menolak.");
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
                     this,
@@ -464,6 +513,19 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
                     JOptionPane.ERROR_MESSAGE
             );
         }
+    }
+
+    private void tampilkanHasil(String nomor) {
+        tfJumlahPinjaman.setText("");
+        cmbTenor.setSelectedIndex(0);
+        cmbJaminan.setSelectedIndex(0);
+        tfStatusPinjaman.setText("");
+        TfSearchpinjaman.setText("");
+        String pilihan=pilihanAnggota.stream().filter(x->x.startsWith(nomor+" - ")).findFirst().orElse("");
+        isiModelComboAnggota(pilihanAnggota,pilihan);
+        isiNamaAnggotaTerpilih();
+        int akhir=tabelDaftarpinjaman.getRowCount()-1;
+        if(akhir>=0)tabelDaftarpinjaman.scrollRectToVisible(tabelDaftarpinjaman.getCellRect(akhir,0,true));
     }
 
     private void muatComboAnggota() {
@@ -478,7 +540,8 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
                 namaAnggotaByPilihan.put(pilihan, anggota.nama());
             }
 
-            isiModelComboAnggota(pilihanAnggota, "");
+            String sebelumnya=String.valueOf(cbAnggotaPinjaman.getSelectedItem());
+            isiModelComboAnggota(pilihanAnggota,pilihanAnggota.contains(sebelumnya)?sebelumnya:"");
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
                     this,
@@ -516,6 +579,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     String keyword = editor.getText();
+                    if (namaAnggotaByPilihan.containsKey(keyword)) return;
                     List<String> hasil = new ArrayList<>();
 
                     for (String pilihan : pilihanAnggota) {
@@ -525,7 +589,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
                     }
 
                     isiModelComboAnggota(hasil, keyword);
-                    if (!keyword.isBlank()) {
+                    if (!keyword.isBlank() && editor.isFocusOwner() && cbAnggotaPinjaman.isShowing()) {
                         cbAnggotaPinjaman.showPopup();
                     }
                 });
@@ -551,14 +615,14 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         Object selectedItem = cbAnggotaPinjaman.getSelectedItem();
         if (selectedItem == null) {
             tfNamaPinjaman.setText("");
-            kosongkanTabelPinjaman();
+            loadDataPinjaman();
             return;
         }
 
         String pilihan = selectedItem.toString();
         if (pilihan.isBlank()) {
             tfNamaPinjaman.setText("");
-            kosongkanTabelPinjaman();
+            loadDataPinjaman();
             return;
         }
 
@@ -592,10 +656,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
 
     private void loadDataPinjaman(String keyword) {
         String noAnggotaFilter = getNoAnggotaTerpilih();
-        if (noAnggotaFilter.isEmpty()) {
-            kosongkanTabelPinjaman();
-            return;
-        }
+        if (!namaAnggotaByPilihan.containsKey(cbAnggotaPinjaman.getSelectedItem())) noAnggotaFilter="";
 
         DefaultTableModel model = (DefaultTableModel) tabelDaftarpinjaman.getModel();
         model.setRowCount(0);
@@ -603,19 +664,19 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         BigDecimal totalAktif = BigDecimal.ZERO;
 
         try {
-            int nomor = 1;
             for (PinjamanDAO.PinjamanRow row : pinjamanDAO.searchByAnggota(noAnggotaFilter, keyword)) {
                 if ("Aktif".equalsIgnoreCase(row.status())) {
                     totalAktif = totalAktif.add(row.jumlah());
                 }
 
                 model.addRow(new Object[]{
-                    nomor++,
+                    row.nomor(),
                     row.nama(),
                     row.tanggalPinjaman(),
-                    formatRupiah(row.jumlah()),
+                    row.diajukan()==null?"—":formatRupiah(row.diajukan()),
+                    row.jumlah()==null?"—":formatRupiah(row.jumlah()),
                     row.tenor(),
-                    formatRupiah(row.angsuranPerBulan()),
+                    row.angsuranPerBulan()==null?"—":formatRupiah(row.angsuranPerBulan()),
                     row.status()
                 });
             }
@@ -661,22 +722,7 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
     }
 
     private BigDecimal parseNominal(String value) {
-        if (value == null || value.isBlank()) {
-            return BigDecimal.ZERO;
-        }
-
-        String cleaned = value
-                .replace("Rp", "")
-                .replace("rp", "")
-                .replace(".", "")
-                .replace(",", ".")
-                .trim();
-
-        try {
-            return new BigDecimal(cleaned);
-        } catch (NumberFormatException ex) {
-            return BigDecimal.ZERO;
-        }
+        return PengaturanSistem.nominalTransaksi(value);
     }
 
     private String formatRupiah(BigDecimal value) {
@@ -690,7 +736,8 @@ public class ManajemenPinjaman extends javax.swing.JPanel {
         cmbTenor.setSelectedIndex(0);
         cmbJaminan.setSelectedIndex(0);
         tfStatusPinjaman.setText("");
-        kosongkanTabelPinjaman();
+        TfSearchpinjaman.setText("");
+        loadDataPinjaman();
         cbAnggotaPinjaman.requestFocus();
     }
 

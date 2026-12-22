@@ -5,3 +5,7 @@ build/
 src/.DS_Store
 .DS_Store
 src/.DS_Store
+/build-revisi/
+/dist-revisi/
+/build-fix8/
+/dist-fix8/

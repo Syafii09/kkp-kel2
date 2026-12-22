@@ -3,7 +3,7 @@ package utils;
 import java.util.prefs.Preferences;
 
 public final class SesiLogin {
-    private static final Preferences PREFS = Preferences.userNodeForPackage(SesiLogin.class);
+    private static final Preferences PREFS = Preferences.userNodeForPackage(SesiLogin.class).node(System.getenv("KKP_URL")==null?"":"kkp-"+Integer.toHexString(System.getenv("KKP_URL").hashCode()));
     private static final String PREF_AKTIF = "sesi_login_aktif";
     private static final String PREF_ID_USER = "id_user";
     private static final String PREF_ID_ANGGOTA = "id_anggota";

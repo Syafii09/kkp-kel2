@@ -13,18 +13,7 @@ import java.util.List;
 public class LaporanDAO {
 
     public List<String> getJenisSimpanan() throws SQLException {
-        String sql = "SELECT nama_jenis FROM jenis_simpanan ORDER BY id_jenis_simpanan ASC";
-        List<String> data = new ArrayList<>();
-
-        try (Connection connection = Koneksi.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-            while (result.next()) {
-                data.add(result.getString("nama_jenis"));
-            }
-        }
-
-        return data;
+        return new SimpananDAO().getJenisSimpanan();
     }
 
     public TabelLaporan getLaporan(Filter filter) throws SQLException {

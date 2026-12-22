@@ -208,23 +208,8 @@ public class UserDAO {
     public void pastikanRoleDefault() throws SQLException {
         try (Connection connection = Koneksi.getConnection()) {
             pastikanTabelRoles(connection);
-            String sql = """
-                    INSERT IGNORE INTO roles (nama_role, deskripsi)
-                    VALUES
-                      ('Admin', 'Akses administrasi dan pengelolaan data'),
-                      ('Pengguna', 'Akses pengguna atau anggota koperasi')
-                    """;
-
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.executeUpdate();
-            }
-
-            try (PreparedStatement statement = connection.prepareStatement("DELETE FROM roles WHERE nama_role = 'Super Admin'")) {
-                statement.executeUpdate();
-            }
         }
     }
-
     public List<RoleData> getRoles() throws SQLException {
         String sql = """
                 SELECT id_role, nama_role
@@ -398,80 +383,10 @@ public class UserDAO {
     }
 
     public void pastikanTabelRoles(Connection connection) throws SQLException {
-        boolean tabelGroupsAda = cekTabelAda(connection, "groups");
-        boolean tabelRolesAda = cekTabelAda(connection, "roles");
-
-        if (tabelGroupsAda && !tabelRolesAda) {
-            try (Statement statement = connection.createStatement()) {
-                statement.executeUpdate("""
-                    INSERT IGNORE INTO groups (nama_group, deskripsi)
-                    VALUES 
-                      ('Admin', 'Akses administrasi dan pengelolaan data'),
-                      ('Pengguna', 'Akses pengguna atau anggota koperasi')
-                """);
-
-                statement.executeUpdate("""
-                    UPDATE users 
-                    SET id_group = (SELECT id_group FROM groups WHERE nama_group = 'Admin' LIMIT 1)
-                    WHERE id_group = (SELECT id_group FROM groups WHERE nama_group = 'Super Admin' LIMIT 1)
-                """);
-                statement.executeUpdate("DELETE FROM groups WHERE nama_group = 'Super Admin'");
-
-                try {
-                    statement.executeUpdate("ALTER TABLE users DROP FOREIGN KEY fk_users_group");
-                } catch (SQLException ignored) {
-                }
-
-                statement.executeUpdate("RENAME TABLE groups TO roles");
-            }
-            tabelRolesAda = true;
-        }
-
-        if (tabelRolesAda) {
-            try (Statement statement = connection.createStatement()) {
-                if (cekKolomAda(connection, "roles", "id_group")) {
-                    statement.executeUpdate("ALTER TABLE roles CHANGE COLUMN id_group id_role INT(11) NOT NULL AUTO_INCREMENT");
-                }
-                if (cekKolomAda(connection, "roles", "nama_group")) {
-                    statement.executeUpdate("ALTER TABLE roles CHANGE COLUMN nama_group nama_role VARCHAR(50) NOT NULL");
-                }
-
-                statement.executeUpdate("""
-                    INSERT IGNORE INTO roles (nama_role, deskripsi)
-                    VALUES 
-                      ('Admin', 'Akses administrasi dan pengelolaan data'),
-                      ('Pengguna', 'Akses pengguna atau anggota koperasi')
-                """);
-
-                if (cekKolomAda(connection, "users", "id_group")) {
-                    statement.executeUpdate("""
-                        UPDATE users 
-                        SET id_group = (SELECT id_role FROM roles WHERE nama_role = 'Admin' LIMIT 1)
-                        WHERE id_group = (SELECT id_role FROM roles WHERE nama_role = 'Super Admin' LIMIT 1)
-                    """);
-                } else if (cekKolomAda(connection, "users", "id_role")) {
-                    statement.executeUpdate("""
-                        UPDATE users 
-                        SET id_role = (SELECT id_role FROM roles WHERE nama_role = 'Admin' LIMIT 1)
-                        WHERE id_role = (SELECT id_role FROM roles WHERE nama_role = 'Super Admin' LIMIT 1)
-                    """);
-                }
-                statement.executeUpdate("DELETE FROM roles WHERE nama_role = 'Super Admin'");
-
-                if (cekKolomAda(connection, "users", "id_group")) {
-                    statement.executeUpdate("ALTER TABLE users CHANGE COLUMN id_group id_role INT(11) NOT NULL");
-                }
-
-                if (!cekForeignKeyAda(connection, "users", "fk_users_role")) {
-                    try {
-                        statement.executeUpdate("ALTER TABLE users ADD CONSTRAINT fk_users_role FOREIGN KEY (id_role) REFERENCES roles (id_role) ON UPDATE CASCADE");
-                    } catch (SQLException ignored) {
-                    }
-                }
-            }
+        if (!cekTabelAda(connection,"roles") || !cekKolomAda(connection,"users","id_role")) {
+            throw new SQLException("Skema lama. Siapkan roles dan users.id_role dari salinan database sebelum login.");
         }
     }
-
     private boolean cekTabelAda(Connection connection, String tableName) throws SQLException {
         String sql = "SELECT COUNT(*) AS jumlah FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?";
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {

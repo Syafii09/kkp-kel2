@@ -22,7 +22,6 @@ public class DashboardDAO {
                 SELECT COALESCE(SUM(debet), 0) AS total
                 FROM transaksi
                 WHERE DATE(tanggal) = CURDATE()
-                  AND jenis_transaksi IN ('Simpanan', 'Angsuran')
                 """;
         String sqlTotalPinjaman = """
                 SELECT COALESCE(SUM(jumlah_pinjaman), 0) AS total

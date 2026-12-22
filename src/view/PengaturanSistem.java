@@ -31,6 +31,15 @@ public final class PengaturanSistem {
         DAO.simpanKonfigurasi(namaKoperasi, alamat, noTelepon, email, mataUang, persenBunga, simpananWajib);
     }
 
+    public static BigDecimal nominalTransaksi(String value) {
+        if (value == null) return BigDecimal.ZERO;
+        String teks = value.trim().replaceFirst("(?i)^Rp\\s*", "");
+        if (teks.matches("[0-9]+\\.[0-9]{1,2}")) return new BigDecimal(teks);
+        if (!teks.matches("(?:[0-9]+|[0-9]{1,3}(?:\\.[0-9]{3})+)(?:,[0-9]{1,2})?"))
+            return BigDecimal.ZERO;
+        return new BigDecimal(teks.replace(".", "").replace(',', '.'));
+    }
+
     public static BigDecimal parseNominal(String value) {
         if (value == null || value.isBlank()) {
             return BigDecimal.ZERO;
@@ -60,7 +69,7 @@ public final class PengaturanSistem {
     public static String formatUang(BigDecimal value, String mataUang) {
         BigDecimal angka = value == null ? BigDecimal.ZERO : value;
         NumberFormat format = NumberFormat.getNumberInstance(Locale.of("id", "ID"));
-        format.setMaximumFractionDigits(0);
+        format.setMaximumFractionDigits(2);
 
         String prefix = switch (mataUang == null ? "" : mataUang) {
             case "Dolar Amerika($)" -> "$";

@@ -3,6 +3,10 @@
 
 Aplikasi desktop berbasis Java Swing untuk manajemen koperasi simpan pinjam **Koperasi Raya Abadi Saudara**, mencakup pengelolaan anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, laporan keuangan, pengaturan sistem, serta hak akses pengguna.
 
+## Revisi bimbingan
+
+Ikuti [panduan build dan demo](CARA-JALANKAN.md) untuk menjalankan revisi dari kode sumber. Buat JAR di folder `dist-revisi` dan jalankan `Demo.ps1` untuk mencoba aplikasi dengan data contoh terpisah. Folder `dist` masih memuat versi lama.
+
 ---
 
 ## 👥 Tim Pengembang

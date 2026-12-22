@@ -243,18 +243,20 @@ public class AnggotaDAO {
             try {
                 int idAnggota = getIdAnggota(connection, noAnggota);
                 validasiAnggotaBolehDihapus(connection, idAnggota);
+                try (var cek = connection.prepareStatement("""
+                        SELECT EXISTS(SELECT 1 FROM transaksi WHERE id_anggota=?)
+                            OR EXISTS(SELECT 1 FROM pinjaman WHERE id_anggota=?)
+                            OR EXISTS(SELECT 1 FROM simpanan WHERE id_anggota=?)
+                            OR EXISTS(SELECT 1 FROM pengajuan_tenor WHERE id_anggota=?)
+                        """)) {
+                    for (int i=1; i<=4; i++) cek.setInt(i,idAnggota);
+                    try (var hasil = cek.executeQuery()) {
+                        if (hasil.next() && hasil.getBoolean(1))
+                            throw new SQLException("Anggota memiliki riwayat keuangan atau pengajuan. Gunakan status nonaktif.");
+                    }
+                }
 
                 executeUpdate(connection, "UPDATE users SET id_anggota = NULL WHERE id_anggota = ?", idAnggota);
-                executeUpdate(connection, "DELETE FROM transaksi WHERE id_anggota = ?", idAnggota);
-                executeUpdate(connection, """
-                        DELETE a
-                        FROM angsuran a
-                        JOIN pinjaman p ON p.id_pinjaman = a.id_pinjaman
-                        WHERE p.id_anggota = ?
-                        """, idAnggota);
-                executeUpdate(connection, "DELETE FROM pinjaman WHERE id_anggota = ?", idAnggota);
-                executeUpdate(connection, "DELETE FROM simpanan WHERE id_anggota = ?", idAnggota);
-
                 int jumlahHapus = executeUpdate(connection, "DELETE FROM anggota WHERE id_anggota = ?", idAnggota);
                 if (jumlahHapus == 0) {
                     throw new SQLException("Data anggota tidak ditemukan.");
@@ -271,7 +273,7 @@ public class AnggotaDAO {
     }
 
     private int getIdAnggota(Connection connection, String noAnggota) throws SQLException {
-        String sql = "SELECT id_anggota FROM anggota WHERE no_anggota = ? LIMIT 1";
+        String sql = "SELECT id_anggota FROM anggota WHERE no_anggota = ? LIMIT 1 FOR UPDATE";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, noAnggota);
             try (ResultSet result = statement.executeQuery()) {

@@ -139,7 +139,7 @@
           <SubComponents>
             <Component class="javax.swing.JLabel" name="lblRincian">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Rincian Jasa Modal Anggota"/>
+                <Property name="text" type="java.lang.String" value="Rincian Simpanan Anggota"/>
               </Properties>
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
@@ -244,11 +244,6 @@
             <Component class="javax.swing.JButton" name="btnLihatLaporan">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Lihat Laporan SHU"/>
-              </Properties>
-            </Component>
-            <Component class="javax.swing.JButton" name="btnHitungSHU">
-              <Properties>
-                <Property name="text" type="java.lang.String" value="Hitung SHU"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JButton" name="btnSimpanHasil">

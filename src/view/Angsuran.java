@@ -39,6 +39,8 @@ public class Angsuran extends javax.swing.JPanel {
      */
     public Angsuran() {
         initComponents();
+        tang.setEditable(false);
+        tketang.setToolTipText("Otomatis mengikuti nomor pembayaran. Tambahkan keterangan bila perlu.");
         utils.TableStyleUtil.apply(tabelangsuran);
         setupCardStyles();
         tnamaang.setEditable(false);
@@ -263,7 +265,7 @@ public class Angsuran extends javax.swing.JPanel {
         jPanel3.setOpaque(false);
 
         jLabel9.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jLabel9.setText("Sisa Simpanan :");
+        jLabel9.setText("Sisa kewajiban");
 
         lblsisasimpanan.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         lblsisasimpanan.setText("Rp. 0");
@@ -405,23 +407,22 @@ public class Angsuran extends javax.swing.JPanel {
             }
 
             if (jumlahBayar.compareTo(sisaSebelumBayar) > 0) {
-                int pilihan = JOptionPane.showConfirmDialog(
-                        this,
-                        "Jumlah bayar melebihi sisa pinjaman.\nSisa pinjaman: " + formatRupiah(sisaSebelumBayar) + "\nTetap simpan?",
-                        "Konfirmasi",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE
-                );
-
-                if (pilihan != JOptionPane.YES_OPTION) {
-                    return;
-                }
+                JOptionPane.showMessageDialog(this,"Pembayaran melebihi sisa kewajiban.");
+                return;
             }
 
             angsuranDAO.insertAngsuran(idPinjaman, angsuranKe, tanggalBayar, jumlahBayar, tketang.getText().trim());
-            JOptionPane.showMessageDialog(this, "Data angsuran berhasil disimpan.");
+            JOptionPane.showMessageDialog(this, AngsuranDAO.labelPembayaran(angsuranKe) + " berhasil.");
+            Object pilihan = cbbnopinjaman.getSelectedItem();
             muatComboPinjaman();
             resetFormAngsuran();
+            TfSearchangsuran.setText("");
+            if (pilihanPinjaman.contains(pilihan)) {
+                cbbnopinjaman.setSelectedItem(pilihan);
+                tampilkanPinjamanTerpilih();
+            } else {
+                loadRiwayatAngsuran(idPinjaman);
+            }
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
                     this,
@@ -484,6 +485,7 @@ public class Angsuran extends javax.swing.JPanel {
 
                 SwingUtilities.invokeLater(() -> {
                     String keyword = editor.getText();
+                    if (pilihanPinjaman.contains(keyword)) return;
                     List<String> hasil = new ArrayList<>();
 
                     for (String pilihan : pilihanPinjaman) {
@@ -493,7 +495,7 @@ public class Angsuran extends javax.swing.JPanel {
                     }
 
                     isiModelComboPinjaman(hasil, keyword);
-                    if (!keyword.isBlank()) {
+                    if (!keyword.isBlank() && editor.isFocusOwner() && editor.isShowing()) {
                         cbbnopinjaman.showPopup();
                     }
                 });
@@ -519,6 +521,9 @@ public class Angsuran extends javax.swing.JPanel {
         Integer idPinjaman = getIdPinjamanTerpilih();
         Object selectedItem = cbbnopinjaman.getSelectedItem();
 
+        tang.setText("");
+        tketang.setText("");
+        tjmlang.setText("");
         if (idPinjaman == null || selectedItem == null) {
             tnamaang.setText("");
             lblsisasimpanan.setText("0");
@@ -533,8 +538,12 @@ public class Angsuran extends javax.swing.JPanel {
             AngsuranDAO.PinjamanInfo info = angsuranDAO.getPinjamanInfo(idPinjaman);
             BigDecimal sisa = info.sisaPinjaman();
             lblsisasimpanan.setText(formatRupiah(sisa));
-            tang.setText(String.valueOf(angsuranDAO.getAngsuranBerikutnya(idPinjaman)));
-            tjmlang.setText(formatAngkaPlain(info.angsuranPerBulan()));
+            int nomor = angsuranDAO.getAngsuranBerikutnya(idPinjaman);
+            tang.setText(String.valueOf(nomor));
+            tketang.setText(AngsuranDAO.labelPembayaran(nomor));
+            int tersisa = info.perkiraanSisaAngsuran();
+            tjmlang.setText(formatAngkaPlain(info.tagihanBerikutnya()));
+            lblsisasimpanan.setToolTipText("Dibayar "+formatRupiah(info.totalDibayar())+" · Perkiraan sisa "+Math.max(1,tersisa)+" angsuran");
             loadRiwayatAngsuran(idPinjaman);
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
@@ -617,22 +626,7 @@ public class Angsuran extends javax.swing.JPanel {
     }
 
     private BigDecimal parseNominal(String value) {
-        if (value == null || value.isBlank()) {
-            return BigDecimal.ZERO;
-        }
-
-        String cleaned = value
-                .replace("Rp", "")
-                .replace("rp", "")
-                .replace(".", "")
-                .replace(",", ".")
-                .trim();
-
-        try {
-            return new BigDecimal(cleaned);
-        } catch (NumberFormatException ex) {
-            return BigDecimal.ZERO;
-        }
+        return PengaturanSistem.nominalTransaksi(value);
     }
 
     private int parseInteger(String value) {
@@ -650,13 +644,13 @@ public class Angsuran extends javax.swing.JPanel {
     private String formatRupiah(BigDecimal value) {
         BigDecimal angka = value == null ? BigDecimal.ZERO : value;
         NumberFormat format = NumberFormat.getCurrencyInstance(Locale.of("id", "ID"));
-        format.setMaximumFractionDigits(0);
+        format.setMaximumFractionDigits(2);
         return format.format(angka);
     }
 
     private String formatAngkaPlain(BigDecimal value) {
         BigDecimal angka = value == null ? BigDecimal.ZERO : value;
-        return angka.stripTrailingZeros().toPlainString();
+        return angka.stripTrailingZeros().toPlainString().replace('.',',');
     }
 
     private void resetFormAngsuran() {

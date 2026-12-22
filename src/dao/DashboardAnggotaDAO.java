@@ -174,11 +174,11 @@ public class DashboardAnggotaDAO {
 
     private String queryProgressAngsuran(Connection connection, int idAnggota) throws SQLException {
         String sql = """
-                SELECT p.tenor_bulan, COALESCE(MAX(a.angsuran_ke), 0) AS angsuran_ke
-                FROM pinjaman p
-                LEFT JOIN angsuran a ON a.id_pinjaman = p.id_pinjaman
+                SELECT p.tenor_bulan,
+                       LEAST(p.tenor_bulan - 1, COALESCE(FLOOR(v.total_dibayar /
+                           NULLIF(p.angsuran_per_bulan, 0)), 0)) AS angsuran_ke
+                FROM pinjaman p JOIN v_sisa_pinjaman v USING(id_pinjaman)
                 WHERE p.id_anggota = ? AND p.status = 'Aktif'
-                GROUP BY p.id_pinjaman, p.tenor_bulan
                 ORDER BY p.id_pinjaman DESC
                 LIMIT 1
                 """;

@@ -19,7 +19,7 @@ public class Login extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Login.class.getName());
     private static final String PREF_INGAT_LOGIN = "ingat_login";
     private static final String PREF_AKUN_LOGIN = "akun_login";
-    private static final Preferences PREFS = Preferences.userNodeForPackage(Login.class);
+    private static final Preferences PREFS = Preferences.userNodeForPackage(Login.class).node(System.getenv("KKP_URL")==null?"":"kkp-"+Integer.toHexString(System.getenv("KKP_URL").hashCode()));
     private final UserDAO userDAO = new UserDAO();
     private java.awt.Point dragStartPoint;
 

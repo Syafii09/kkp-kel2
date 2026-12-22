@@ -13,9 +13,9 @@ import java.sql.SQLException;
  * @author sabil
  */
 public class Koneksi {
-    private static final String URL = "jdbc:mysql://localhost:3306/koperasi_raya_abadi?useSSL=false&serverTimezone=Asia/Jakarta";
-    private static final String USER = "root";
-    private static final String PASSWORD = "";
+    private static final String URL = System.getenv().getOrDefault("KKP_URL","jdbc:mysql://localhost:3306/koperasi_raya_abadi?useSSL=false&serverTimezone=Asia/Jakarta");
+    private static final String USER = System.getenv().getOrDefault("KKP_USER","root");
+    private static final String PASSWORD = System.getenv().getOrDefault("KKP_PASSWORD","");
 
     public Connection connect() {
         Connection connection = null;

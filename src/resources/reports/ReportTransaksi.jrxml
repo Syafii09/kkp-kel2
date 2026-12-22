@@ -15,8 +15,9 @@
     t.id_transaksi,
     t.tanggal,
     COALESCE(p.no_pinjaman, '-') AS no_pinjaman,
-    a.nama AS nama_anggota,
-    t.jenis_transaksi,
+    COALESCE(a.nama,'Koperasi') AS nama_anggota,
+    CASE t.referensi_tabel WHEN 'biaya_shu' THEN 'Biaya'
+         WHEN 'pendapatan_shu' THEN 'Pendapatan' ELSE t.jenis_transaksi END AS jenis_transaksi,
     CASE
         WHEN t.debet > 0 THEN t.debet
         ELSE t.kredit
@@ -25,9 +26,9 @@
 FROM transaksi t
 LEFT JOIN anggota a
     ON t.id_anggota = a.id_anggota
-LEFT JOIN pinjaman p
-    ON t.referensi_tabel = 'pinjaman'
-    AND t.referensi_id = p.id_pinjaman
+LEFT JOIN angsuran ang ON t.referensi_tabel='angsuran' AND ang.id_angsuran=t.referensi_id
+LEFT JOIN pinjaman p ON p.id_pinjaman=CASE WHEN t.referensi_tabel='pinjaman'
+    THEN t.referensi_id ELSE ang.id_pinjaman END
 WHERE ($P{TANGGAL_AWAL} IS NULL OR DATE(t.tanggal) >= $P{TANGGAL_AWAL})
   AND ($P{TANGGAL_AKHIR} IS NULL OR DATE(t.tanggal) <= $P{TANGGAL_AKHIR})
 ORDER BY $P!{ORDER_TRANSAKSI};]]>
@@ -157,7 +158,7 @@ ORDER BY $P!{ORDER_TRANSAKSI};]]>
 			<textField>
 				<reportElement x="414" y="0" width="141" height="20" uuid="9b5741b1-aa17-4395-ac7e-9200872493d9"/>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($F{nominal})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("id-ID"))).format($F{nominal})]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>

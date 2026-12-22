@@ -160,7 +160,7 @@ ORDER BY $P!{ORDER_PINJAMAN};]]>
 			<textField>
 				<reportElement x="222" y="0" width="111" height="20" uuid="9f88c1d8-0587-48c4-902a-60e6c07e6637"/>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($F{jumlah_pinjaman})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("id-ID"))).format($F{jumlah_pinjaman})]]></textFieldExpression>
 			</textField>
 			<textField pattern="">
 				<reportElement x="333" y="0" width="111" height="20" uuid="99dbf27a-dc0f-4901-b752-d4d32e8cfca9"/>
@@ -197,7 +197,7 @@ ORDER BY $P!{ORDER_PINJAMAN};]]>
 			<textField>
 				<reportElement x="121" y="0" width="434" height="20" uuid="dee5926d-b89d-4762-a0c7-622329fa7c43"/>
 				<textElement verticalAlignment="Middle"/>
-				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0").format($V{Total})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{SIMBOL_MATA_UANG} + " " + new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("id-ID"))).format($V{Total})]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement x="0" y="0" width="111" height="20" forecolor="#FFFFFF" backcolor="#003366" uuid="d397001c-a7c9-4366-82a1-0522ce6c6fbe"/>
