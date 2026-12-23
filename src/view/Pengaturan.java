@@ -153,7 +153,13 @@ public class Pengaturan extends javax.swing.JPanel {
 
     private void simpanKonfigurasiSistem(boolean tampilkanPesan) {
         BigDecimal bunga = PengaturanSistem.parseNominal(tfPersenbunga.getText());
-        BigDecimal simpananWajib = PengaturanSistem.parseNominal(tfSimpananWajib.getText());
+        BigDecimal simpananWajib = PengaturanSistem.nominalTransaksi(
+                tfSimpananWajib.getText().trim().replaceFirst("^(RM|\\$)\\s*", ""));
+        if (simpananWajib.compareTo(dao.SimpananDAO.MINIMAL_WAJIB) < 0) {
+            tfSimpananWajib.setText(PengaturanSistem.formatUang(PengaturanSistem.muat().simpananWajib()));
+            JOptionPane.showMessageDialog(this,"Minimum simpanan wajib paling rendah Rp10.000.","Periksa nominal",JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         String mataUang = cbbMatauang.getSelectedItem() == null
                 ? "Rupiah(Rp)"
                 : cbbMatauang.getSelectedItem().toString();
@@ -721,7 +727,7 @@ public class Pengaturan extends javax.swing.JPanel {
 
         jLabel6.setText("Persen Bunga");
 
-        jLabel24.setText("Simpanan Wajib");
+        jLabel24.setText("Min. Simpanan Wajib");
 
         BtSimpanKeu.setText("Save");
 

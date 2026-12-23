@@ -3,6 +3,12 @@
 
 Aplikasi desktop berbasis Java Swing untuk manajemen koperasi simpan pinjam **Koperasi Raya Abadi Saudara**, mencakup pengelolaan anggota, simpanan, pinjaman, angsuran, transaksi, dashboard, laporan keuangan, pengaturan sistem, serta hak akses pengguna.
 
+## Demo presentasi
+
+`Demo.ps1` menyiapkan database secara otomatis. Untuk meninjau database secara terpisah, impor [Database-Presentasi.sql](database/Database-Presentasi.sql) hanya ke database MariaDB baru yang kosong. File ini sudah mencakup skema, migrasi, dan data fiktif. Gunakan akun demo hanya di komputer lokal.
+
+Jalankan `Demo.ps1` untuk membuka simulasi 16 anggota, 7 pinjaman dan 226 transaksi fiktif. Lihat [akun dan skenario demo](CARA-JALANKAN.md#presentasi-di-depan-dosen). Data diatur ulang pada sesi baru. Untuk percobaan dengan satu anggota gunakan `Demo.ps1 -Minimal`.
+
 ## Revisi bimbingan
 
 Ikuti [panduan build dan demo](CARA-JALANKAN.md) untuk menjalankan revisi dari kode sumber. Buat JAR di folder `dist-revisi` dan jalankan `Demo.ps1` untuk mencoba aplikasi dengan data contoh terpisah. Folder `dist` masih memuat versi lama.

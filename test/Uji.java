@@ -124,7 +124,7 @@ public class Uji {
         var pdfSHU=net.sf.jasperreports.engine.JasperExportManager.exportReportToPdf(LaporanSHU.buat(hasil,true));
         cek(pdfSHU.length>0);
         System.out.println("SHU OK PDF "+pdfSHU.length);
-        cek(t.search("Simpanan Wajib",null,no).rows().size()==1);
+        cek(t.search("Simpanan Pokok",null,no).rows().size()==1);
         cek(t.search("Angsuran",null,no,null,now.getYear()-1).rows().isEmpty());
         cek(t.search("Angsuran",null,no,null,now.getYear()).rows().getLast().sisa().signum()==0);
         for(String jenis:new String[]{"anggota","simpanan","pinjaman","angsuran","transaksi"}){
@@ -170,9 +170,17 @@ public class Uji {
         cek(t.search("Angsuran",null,"Periksa referensi").rows().size()==1);
         System.out.println("Catatan 36 angsuran, parsial, pelunasan awal, SHU, referensi OK");
         cek(shu.estimasi(tahun).bermasalah()==1);
-        simpanan.insert(no,"Simpanan Pokok",rp("50000"),"uji perubahan");
+        try {simpanan.insert(no,"Simpanan Pokok",rp("1000000"),"uji");throw new AssertionError();}
+        catch(SQLException e){cek(e.getMessage().contains("sudah dibayar"));}
+        try {simpanan.insert(no,"Simpanan Wajib",rp("9999"),"uji");throw new AssertionError();}
+        catch(SQLException e){cek(e.getMessage().contains("minimal"));}
+        simpanan.insert(no,"Simpanan Wajib",rp("10000"),"uji perubahan");
+        try {simpanan.insert(no,"Simpanan Wajib",rp("20000"),"uji");throw new AssertionError();}
+        catch(SQLException e){cek(e.getMessage().contains("sudah dibayar"));}
+        cek(angka("SELECT COUNT(*) FROM simpanan").intValueExact()==2);
+        cek(angka("SELECT SUM(debet) FROM transaksi WHERE jenis_transaksi='Simpanan'").intValueExact()==1010000);
         var revisi=shu.proses(tahun,false);
-        cek(!revisi.tersimpan() && revisi.hasil().total().subtract(hasil.total()).intValueExact()==50000);
+        cek(!revisi.tersimpan() && revisi.hasil().total().subtract(hasil.total()).intValueExact()==10000);
         // Contoh hasil lama hanya di database uji terisolasi.
         try(var c=Koneksi.getConnection();var ps=c.prepareStatement("""
                 INSERT INTO shu_anggota(tahun_buku,id_anggota,pokok,wajib,total_simpanan,porsi,alokasi,jasa_modal,tanggal_hitung)

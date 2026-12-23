@@ -1,4 +1,60 @@
 # Catatan perbaikan versi Sabil
+### Fix #14 — Simpanan wajib memakai minimum Rp10.000
+
+| Aspek | Keterangan |
+|---|---|
+| Tanggal | 2026-12-23 |
+| File | SimpananDAO, ManajemenSimpanan, PengaturanDAO, Pengaturan, contoh.sql, presentasi.sql, Uji, UjiForm, UjiPresentasi, CARA-JALANKAN.md |
+| Masalah | Setoran wajib Rp500.000 terlalu besar dan form mengunci nominal. |
+| Akar | Fix #13 menetapkan nominal wajib persis sebesar tarif, bukan batas bawah. |
+| Fix | Minimum demo Rp10.000. Nominal wajib bisa dinaikkan sebelum disimpan. Tampilkan nominal aktual setelah dibayar. Pertahankan satu setoran bulanan dan pokok tetap. |
+| Verifikasi | Rp9.999 ditolak, Rp10.000 dan Rp25.000 diterima pada pengujian terpisah. Setoran bersamaan tetap hanya 1. Total simpanan awal 16 anggota Rp90.150.000. Uji impor SQL, formulir dan 6 PDF lolos. |
+| Pelajaran | Bedakan minimum dengan nominal yang benar-benar dibayarkan. |
+| Log Keyword | MINIMAL_WAJIB tagihan Rp10.000 |
+| Deploy | Demo lokal. Pengaturan basis data lama tidak diubah otomatis. |
+
+### Fix #13 — Setoran pokok dan wajib dapat tercatat berulang
+
+| Aspek | Keterangan |
+|---|---|
+| Tanggal | 2026-12-23 |
+| File | SimpananDAO.java, ManajemenSimpanan.java dan .form, database/contoh.sql, test/Uji.java, test/UjiForm.java, test/UjiPresentasi.java, CARA-JALANKAN.md |
+| Masalah | Nominal pokok bebas diisi dan setoran wajib bulan yang sama bisa masuk berulang. |
+| Akar | Fix #3 membatasi jenis tetapi belum memeriksa riwayat anggota dan tarif ketika menyimpan. |
+| Fix | Otomatis isi nominal dan tampilkan status. Periksa ulang setelah kunci baris anggota. Pokok sekali Rp1.000.000, wajib sesuai Pengaturan sekali per bulan kalender sesudah pokok. |
+| Verifikasi | Dua permintaan bersamaan menghasilkan satu setoran wajib. Bulan sebelumnya tidak memblokir. Setoran ganda dan nominal salah ditolak, dua setoran sah menghasilkan saldo dan debet Rp1.500.000. Tes Swing dan presentasi lolos. |
+| Pelajaran | Pisahkan aturan koperasi dari validasi jenis dan periksa lagi dalam transaksi database. |
+| Log Keyword | Tagihan simpanan pokok wajib setoran bulanan ganda |
+| Deploy | Demo lokal, tanpa perubahan catatan historis atau migrasi database. |
+
+### Fix #12 — Identitas anggota presentasi terlalu seragam
+
+| Aspek | Keterangan |
+|---|---|
+| Tanggal | 2026-12-23 |
+| File | database/presentasi.sql, test/UjiPresentasi.java |
+| Masalah | NIK dan telepon berisi nol diikuti ID. Semua alamat memakai nama jalan yang sama. |
+| Akar | Data awal Fix #11 menggunakan nomor urut untuk tiga kolom profil. |
+| Fix | Gunakan identitas sintetis bervariasi yang tetap sama di setiap sesi. Sesuaikan bagian tanggal NIK dan kota pada alamat. |
+| Verifikasi | Impor SQL lengkap dan uji 16 profil dengan 16 NIK, 16 nomor HP, 16 alamat unik. Total tetap 226 transaksi dan simpanan Rp97.500.000. |
+| Pelajaran | Periksa format, keunikan dan kesesuaian antarbidang sebelum presentasi. |
+| Log Keyword | NIK no_hp alamat peserta UjiPresentasi |
+| Deploy | Demo lokal. Tidak mengubah database operasional. |
+
+### Fix #11 — Data presentasi belum memperlihatkan riwayat transaksi dan variasi pinjaman
+
+| Aspek | Keterangan |
+|---|---|
+| Tanggal | 2026-12-23 |
+| File | Demo.ps1, database/presentasi.sql, test/UjiPresentasi.java, README.md, CARA-JALANKAN.md |
+| Masalah | Data uji 1 anggota dan 1 setoran membuat grafik dan laporan hampir kosong. |
+| Akar | Data minimal dipakai juga untuk presentasi. |
+| Fix | Pisahkan data minimal dan presentasi. Gunakan tanggal relatif, saldo berjalan dan ID sumber transaksi asli dari data fiktif. |
+| Verifikasi | Uji data presentasi dan impor SQL terpisah menghasilkan 16 anggota, 179 setoran, 7 pinjaman, 36 angsuran, 3 agunan dan 226 transaksi. Referensi bermasalah 0. Dua akun, pelunasan, input baru, dan 6 PDF lolos. |
+| Pelajaran | Pertahankan data minimal untuk pengujian formulir dan uji konsistensi data lengkap secara terpisah. |
+| Log Keyword | presentasi.sql UjiPresentasi Minimal grafik enam bulan |
+| Deploy | Demo lokal sementara, tanpa perubahan database operasional. |
+
 ### Fix #10 — Pinjaman langsung aktif saat disimpan
 
 | Aspek | Keterangan |

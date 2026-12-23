@@ -35,11 +35,14 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
     public ManajemenSimpanan() {
         initComponents();
         utils.TableStyleUtil.apply(tbSimpanan);
+        tbSimpanan.getColumnModel().getColumn(1).setMinWidth(96);
         setupCardStyles();
         tfNama.setEditable(false);
         muatJenisSimpanan();
         muatComboAnggota();
-        aktifkanNominalSimpananWajib();
+        tfNominal.setEditable(false);
+        cbjenis.addActionListener(e -> tampilkanTagihan());
+        tampilkanTagihan();
         aktifkanSearchComboAnggota();
         aktifkanSearchSimpanan();
         btReset.addActionListener(e -> resetFormSimpanan());
@@ -58,24 +61,33 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         utils.PanelStyleUtil.makeCard(jPanel2, 16);
     }
 
-    private void aktifkanNominalSimpananWajib() {
-        cbjenis.addActionListener(e -> terapkanNominalSimpananWajib());
-        terapkanNominalSimpananWajib();
-    }
+    private BigDecimal nominalTagihan;
 
-    private void terapkanNominalSimpananWajib() {
-        String jenisSimpanan = cbjenis.getSelectedItem() == null ? "" : cbjenis.getSelectedItem().toString();
-        if ("Simpanan Wajib".equalsIgnoreCase(jenisSimpanan)) {
-            BigDecimal nominalWajib = PengaturanSistem.muat().simpananWajib();
-            tfNominal.setText(PengaturanSistem.formatUang(nominalWajib));
-            tfNominal.setEditable(false);
-            return;
-        }
-
-        boolean sebelumnyaTerkunci = !tfNominal.isEditable();
-        tfNominal.setEditable(true);
-        if (!tfNominal.getText().isBlank() && sebelumnyaTerkunci) {
-            tfNominal.setText("");
+    private void tampilkanTagihan() {
+        nominalTagihan = null;
+        tfNominal.setEditable(false);
+        tfNominal.setToolTipText(null);
+        btSimpan.setEnabled(false);
+        tfNominal.setText("");
+        jLabel7.setText("Daftar Simpanan Anggota");
+        if (cbjenis.getSelectedIndex() <= 0 || tfNama.getText().isBlank()) return;
+        try {
+            var tagihan = simpananDAO.tagihan(getNoAnggotaTerpilih(), (String) cbjenis.getSelectedItem());
+            if (tagihan.nominal() != null) tfNominal.setText(formatRupiah(tagihan.nominal()));
+            if (tagihan.bisaDisimpan()) {
+                nominalTagihan = tagihan.nominal();
+                if ("Simpanan Wajib".equals(cbjenis.getSelectedItem())) {
+                    tfNominal.setEditable(true);
+                    tfNominal.setToolTipText("Minimal " + formatRupiah(nominalTagihan) + ". Boleh lebih besar.");
+                }
+                jLabel7.setText(tagihan.judul() + " belum dibayar");
+                btSimpan.setEnabled(true);
+            } else {
+                jLabel7.setText(tagihan.kendala());
+            }
+        } catch (SQLException | RuntimeException ex) {
+            jLabel7.setText("Tagihan tidak tersedia");
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal memuat tagihan", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -136,7 +148,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         btSimpan.setBackground(new java.awt.Color(0, 102, 255));
         btSimpan.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btSimpan.setForeground(new java.awt.Color(255, 255, 255));
-        btSimpan.setText("Save");
+        btSimpan.setText("Simpan");
         btSimpan.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btSimpanActionPerformed(evt);
@@ -344,9 +356,18 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
     private void simpanDataSimpanan() {
         String noAnggota = getNoAnggotaTerpilih();
         String jenisSimpanan = cbjenis.getSelectedItem() == null ? "" : cbjenis.getSelectedItem().toString();
-        BigDecimal nominal = "Simpanan Wajib".equalsIgnoreCase(jenisSimpanan)
-                ? PengaturanSistem.muat().simpananWajib()
-                : parseNominal(tfNominal.getText());
+        BigDecimal nominal = nominalTagihan;
+        if (nominal == null) return;
+        if ("Simpanan Wajib".equals(jenisSimpanan)) {
+            nominal = PengaturanSistem.nominalTransaksi(tfNominal.getText().trim().replaceFirst("^(RM|\\$)\\s*", ""));
+            if (nominal.compareTo(nominalTagihan) < 0) {
+                JOptionPane.showMessageDialog(this, "Simpanan wajib minimal " + formatRupiah(nominalTagihan) + ".",
+                        "Periksa nominal", JOptionPane.WARNING_MESSAGE);
+                tfNominal.requestFocusInWindow();
+                tfNominal.selectAll();
+                return;
+            }
+        }
 
         if (noAnggota.isEmpty() || tfNama.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Pilih No. Anggota terlebih dahulu.", "Validasi", JOptionPane.WARNING_MESSAGE);
@@ -367,10 +388,12 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
             simpananDAO.insert(noAnggota, jenisSimpanan, nominal, tfKeterangan.getText().trim());
             JOptionPane.showMessageDialog(this, "Data simpanan berhasil disimpan.");
             tfKeterangan.setText("");
-            if (tfNominal.isEditable()) tfNominal.setText("");
+            tampilkanTagihan();
             jTextField5.setText("");
             loadDataSimpanan("");
         } catch (SQLException | RuntimeException ex) {
+            tampilkanTagihan();
+            loadDataSimpanan(jTextField5.getText().trim());
             JOptionPane.showMessageDialog(
                     this,
                     "Gagal menyimpan data simpanan.\n" + ex.getMessage(),
@@ -425,6 +448,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
                 });
             }
 
+            jLabel10.setText(keyword.isBlank() ? "Total Saldo Simpanan : " : "Subtotal hasil pencarian : ");
             lbltotalsaldosimpanan.setText(formatRupiah(totalSaldo));
         } catch (SQLException | RuntimeException ex) {
             JOptionPane.showMessageDialog(
@@ -468,7 +492,10 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
     private void aktifkanSearchComboAnggota() {
         JTextField editor = (JTextField) cbNoanggota.getEditor().getEditorComponent();
 
-        cbNoanggota.addActionListener(e -> isiNamaAnggotaTerpilih());
+        cbNoanggota.addActionListener(e -> {
+            isiNamaAnggotaTerpilih();
+            tampilkanTagihan();
+        });
         editor.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -586,10 +613,6 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         return pilihan;
     }
 
-    private BigDecimal parseNominal(String value) {
-        return PengaturanSistem.nominalTransaksi(value);
-    }
-
     private String formatRupiah(BigDecimal value) {
         return PengaturanSistem.formatUang(value);
     }
@@ -599,7 +622,7 @@ public class ManajemenSimpanan extends javax.swing.JPanel {
         tfNama.setText("");
         cbjenis.setSelectedIndex(0);
         tfNominal.setText("");
-        tfNominal.setEditable(true);
+        tampilkanTagihan();
         tfKeterangan.setText("");
         kosongkanTabelSimpanan();
         cbNoanggota.requestFocus();

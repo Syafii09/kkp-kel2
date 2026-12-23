@@ -87,6 +87,56 @@ public class SimpananDAO {
         }
     }
 
+    // Kebijakan demo koperasi: satu setoran pokok penuh, wajib per bulan kalender.
+    public static final BigDecimal MINIMAL_WAJIB = BigDecimal.valueOf(10_000);
+    private static final BigDecimal TARIF_POKOK = BigDecimal.valueOf(1_000_000);
+
+    public record Tagihan(BigDecimal nominal, String judul, String kendala) {
+        public boolean bisaDisimpan() { return kendala == null; }
+    }
+
+    public Tagihan tagihan(String nomor, String jenis) throws SQLException {
+        try (Connection c = Koneksi.getConnection()) {
+            return tagihan(c, nomor, jenis);
+        }
+    }
+
+    private Tagihan tagihan(Connection c, String nomor, String jenis) throws SQLException {
+        boolean pokok = "Simpanan Pokok".equals(jenis);
+        if (!pokok && !"Simpanan Wajib".equals(jenis))
+            throw new SQLException("Pilih Simpanan Pokok atau Simpanan Wajib.");
+        String sql = """
+                SELECT CURDATE() hari,
+                    (SELECT simpanan_wajib FROM pengaturan_koperasi ORDER BY id_pengaturan LIMIT 1) wajib,
+                    COALESCE(MAX(j.nama_jenis='Simpanan Pokok'),0) sudah_pokok,
+                    SUM(CASE WHEN j.nama_jenis='Simpanan Wajib' AND EXTRACT(YEAR_MONTH FROM s.tanggal)
+                        = EXTRACT(YEAR_MONTH FROM CURDATE()) THEN s.nominal END) dibayar_wajib
+                FROM anggota a LEFT JOIN simpanan s ON s.id_anggota=a.id_anggota
+                LEFT JOIN jenis_simpanan j ON j.id_jenis_simpanan=s.id_jenis_simpanan
+                WHERE a.no_anggota=? AND a.status='Aktif'
+                GROUP BY a.id_anggota
+                """;
+        try (var ps = c.prepareStatement(sql)) {
+            ps.setString(1,nomor);
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Anggota tidak ditemukan atau tidak aktif.");
+                boolean terdaftar = rs.getBoolean("sudah_pokok");
+                if (pokok) return new Tagihan(TARIF_POKOK,"Pokok",
+                        terdaftar ? "Simpanan pokok sudah dibayar." : null);
+                var bulan = rs.getDate("hari").toLocalDate().format(
+                        java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.forLanguageTag("id-ID")));
+                BigDecimal tarif = rs.getBigDecimal("wajib");
+                tarif = tarif == null ? MINIMAL_WAJIB : tarif.max(MINIMAL_WAJIB);
+                BigDecimal dibayar = rs.getBigDecimal("dibayar_wajib");
+                String masalah = null;
+                if (!terdaftar) masalah = "Bayar simpanan pokok dahulu.";
+                else if (dibayar != null)
+                    return new Tagihan(dibayar, "Wajib " + bulan, "Wajib " + bulan + " sudah dibayar.");
+                return new Tagihan(tarif,"Wajib " + bulan,masalah);
+            }
+        }
+    }
+
     public void insert(String noAnggota, String jenisSimpanan, BigDecimal nominal, String keterangan) throws SQLException {
         if (nominal == null || nominal.signum() <= 0 || nominal.scale() > 2)
             throw new SQLException("Nominal harus positif dengan maksimal dua angka desimal.");
@@ -98,7 +148,16 @@ public class SimpananDAO {
             connection.setAutoCommit(false);
 
             try {
+                // Kunci baris anggota sebelum membaca setoran agar dua klik tidak lolos bersamaan.
                 int idAnggota = getIdAnggota(connection, noAnggota);
+                var tagihan = tagihan(connection, noAnggota, jenisSimpanan);
+                if (!tagihan.bisaDisimpan()) throw new SQLException(tagihan.kendala());
+                if ("Simpanan Wajib".equals(jenisSimpanan) && nominal.compareTo(tagihan.nominal()) < 0)
+                    throw new SQLException("Simpanan wajib minimal Rp" + tagihan.nominal().stripTrailingZeros().toPlainString() + ".");
+                if ("Simpanan Pokok".equals(jenisSimpanan) && nominal.compareTo(tagihan.nominal()) != 0)
+                    throw new SQLException("Nominal tidak sesuai tarif. Pilih ulang jenis simpanan.");
+                if (keterangan == null || keterangan.isBlank())
+                    keterangan = "Setoran simpanan " + tagihan.judul();
                 int idJenisSimpanan = getIdJenisSimpanan(connection, jenisSimpanan);
                 BigDecimal saldoBaru = getSaldoSimpananAnggota(connection, idAnggota).add(nominal);
                 int idSimpanan = insertSimpanan(connection, idAnggota, idJenisSimpanan, nominal, saldoBaru, keterangan);
@@ -107,8 +166,6 @@ public class SimpananDAO {
             } catch (SQLException | RuntimeException ex) {
                 connection.rollback();
                 throw ex;
-            } finally {
-                connection.setAutoCommit(true);
             }
         }
     }

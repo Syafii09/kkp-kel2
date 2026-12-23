@@ -1,4 +1,7 @@
-param([switch]$Uji,[switch]$UjiForm)
+param([switch]$Uji,[switch]$UjiForm,[switch]$Minimal,[switch]$UjiPresentasi)
+if (($UjiPresentasi -and ($Uji -or $UjiForm -or $Minimal)) -or ($Uji -and $UjiForm)) {
+    throw 'Pilih satu mode demo atau pengujian.'
+}
 Push-Location -LiteralPath $PSScriptRoot
 $lama=@{}
 foreach($k in 'JAVA_HOME','MYSQL_PWD','TEST_PORT','KKP_URL','KKP_PASSWORD','KKP_USER'){
@@ -17,7 +20,9 @@ $testSource=(Resolve-Path '.\test\Uji.java').Path
 $mig=Get-Content -Raw -Encoding UTF8 '.\database\migrations\2026_12_pinjaman.sql'
 $mig += [Environment]::NewLine + (Get-Content -Raw -Encoding UTF8 '.\database\migrations\2026_12_shu.sql')
 $mig += [Environment]::NewLine + (Get-Content -Raw -Encoding UTF8 '.\database\migrations\2026_12_shu_draft.sql')
-$contoh=Get-Content -Raw -Encoding UTF8 '.\database\contoh.sql'
+$seed=if($Uji -or $UjiForm -or $Minimal){'.\database\contoh.sql'}else{'.\database\presentasi.sql'}
+$contoh=Get-Content -Raw -Encoding UTF8 $seed
+if ($UjiPresentasi) { $testSource=(Resolve-Path '.\test\UjiPresentasi.java').Path }
 if ($UjiForm) { $testSource=(Resolve-Path '.\test\UjiForm.java').Path }
 Set-Location $base
 & "$db\mysql_install_db.exe" "--datadir=$base\data" "--password=$env:MYSQL_PWD" "--port=$port" -s
@@ -40,10 +45,12 @@ $env:KKP_USER="root"
 $contoh | & "$db\mysql.exe" @opts audit
 if($LASTEXITCODE){throw 'contoh'}
 $opsi=@('--add-opens=java.base/java.lang=ALL-UNNAMED','--add-opens=java.base/java.util=ALL-UNNAMED','--add-opens=java.base/java.text=ALL-UNNAMED','--enable-native-access=ALL-UNNAMED')
-if($Uji -or $UjiForm) {
+if($Uji -or $UjiForm -or $UjiPresentasi) {
 & "$env:JAVA_HOME\bin\javac.exe" -proc:none -cp $cp -d . $testSource
 if($LASTEXITCODE){throw 'compile'}
-if($UjiForm){
+if($UjiPresentasi){
+    & "$env:JAVA_HOME\bin\java.exe" @opsi '-Djava.awt.headless=true' -cp ".;$cp" view.UjiPresentasi
+}elseif($UjiForm){
     & "$env:JAVA_HOME\bin\java.exe" @opsi -cp ".;$cp" view.UjiForm
 }else{
     & "$env:JAVA_HOME\bin\java.exe" @opsi '-Djava.awt.headless=true' -cp ".;$cp" view.Uji

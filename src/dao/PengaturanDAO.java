@@ -38,6 +38,8 @@ public class PengaturanDAO {
     }
 
     public void simpanKonfigurasi(String mataUang, BigDecimal persenBunga, BigDecimal simpananWajib) throws SQLException {
+        if (simpananWajib == null || simpananWajib.compareTo(SimpananDAO.MINIMAL_WAJIB) < 0)
+            throw new SQLException("Minimum simpanan wajib tidak boleh di bawah Rp10.000.");
         simpanKonfigurasi(null, null, null, null, mataUang, persenBunga, simpananWajib);
     }
 
