@@ -34,90 +34,43 @@ public class PinjamanDAO {
         }
     }
 
-    public void ajukan(String anggota, BigDecimal jumlah, int tenor, BigDecimal tarif, String tujuan, String jaminan) throws SQLException {
-        if(jumlah.compareTo(BigDecimal.valueOf(10000000))>=0 && (jaminan==null || jaminan.isBlank()))
+    public String simpan(String noAnggota, BigDecimal jumlah, int bulan,
+                         String tujuan, String jaminan) throws SQLException {
+        BigDecimal tarif = BigDecimal.valueOf(Akad.tarif(bulan));
+        Akad akad = Akad.hitung(jumlah, bulan, tarif);
+        boolean wajib = jumlah.compareTo(BigDecimal.valueOf(10_000_000)) >= 0;
+        if (wajib && (jaminan == null || jaminan.isBlank()))
             throw new IllegalArgumentException("Jaminan wajib mulai Rp10 juta.");
-        Akad.hitung(jumlah,tenor,tarif);
-        try (var c=Koneksi.getConnection(); var s=c.prepareStatement(
-                "INSERT INTO pengajuan_tenor(id_anggota,nominal,tenor,tarif,tujuan,jaminan) VALUES(?,?,?,?,?,?)")) {
-            s.setInt(1,getIdAnggota(c,anggota));
-            s.setBigDecimal(2,jumlah);
-            s.setInt(3,tenor);
-            s.setBigDecimal(4,tarif);
-            s.setString(5,tujuan);
-            s.setString(6,jaminan);
-            s.executeUpdate();
-        }
-    }
 
-    public record Permohonan(int id,String anggota,String nama,BigDecimal nominal,int bulan,BigDecimal tarif,String tujuan) {
-        public String toString() {
-            return "#"+id+" · "+nama+" · Rp"+nominal+" · "+bulan+" bln · "+tarif+"% total";
-        }
-    }
-
-    public List<Permohonan> menunggu() throws SQLException {
-        List<Permohonan> daftar=new ArrayList<>();
-        try (var c=Koneksi.getConnection(); var s=c.prepareStatement("""
-                SELECT q.id_pengajuan,CONCAT(a.no_anggota,' ',a.nama),q.nominal,q.tenor,q.tarif,q.tujuan,a.no_anggota
-                FROM pengajuan_tenor q JOIN anggota a USING(id_anggota)
-                WHERE keputusan='Pengajuan' ORDER BY id_pengajuan
-                """); var r=s.executeQuery()) {
-            while (r.next()) daftar.add(new Permohonan(r.getInt(1),r.getString(7),r.getString(2),r.getBigDecimal(3),
-                    r.getInt(4),r.getBigDecimal(5),r.getString(6)));
-        }
-        return daftar;
-    }
-
-    // Nilai null berarti ditolak. Hanya persetujuan menghasilkan transaksi kas.
-    public void putuskan(int id,BigDecimal nilai) throws SQLException {
-        try(var c=Koneksi.getConnection()) {
+        try (Connection c = Koneksi.getConnection()) {
             migrationDAO.pastikanKolomPetugasTransaksi(c);
             c.setAutoCommit(false);
-            try(var s=c.prepareStatement("""
-                    SELECT q.* FROM pengajuan_tenor q JOIN anggota a USING(id_anggota)
-                    WHERE id_pengajuan=? AND keputusan='Pengajuan' AND a.status='Aktif' FOR UPDATE
-                    """); var u=c.prepareStatement("""
-                    UPDATE pengajuan_tenor SET keputusan=?,diputus=NOW(),id_pinjaman=? WHERE id_pengajuan=?
-                    """)) {
-                s.setInt(1,id);
-                try(var r=s.executeQuery()) {
-                    if(!r.next()) throw new SQLException("Periksa status anggota atau keputusan sebelumnya.");
-                    Integer pinjaman=null;
-                    if(nilai!=null) {
-                        if(nilai.compareTo(r.getBigDecimal("nominal"))>0) throw new SQLException("Melebihi pengajuan.");
-                        int anggota=r.getInt("id_anggota"), bulan=r.getInt("tenor");
-                        var tarif=r.getBigDecimal("tarif");
-                        var akad=Akad.hitung(nilai,bulan,tarif);
-                        String tujuan=r.getString("tujuan");
-                        pinjaman=insertPinjaman(c,buatNoPinjaman(c),anggota,nilai,bulan,tarif,akad.angsuran(),tujuan);
-                        String jaminan = nilai.compareTo(BigDecimal.valueOf(10000000))>=0 ? r.getString("jaminan") : null;
-                        if (nilai.compareTo(BigDecimal.valueOf(10000000))>=0 && (jaminan==null || jaminan.isBlank()))
-                            throw new SQLException("Jaminan wajib mulai Rp10 juta.");
-                        if (jaminan != null) {
-                            try (PreparedStatement agunan = c.prepareStatement(
-                                    "INSERT INTO agunan (id_pinjaman, jenis_agunan, tanggal, deskripsi) VALUES (?, ?, CURDATE(), ?)")) {
-                                agunan.setInt(1, pinjaman);
-                                agunan.setString(2, jaminan);
-                                agunan.setString(3, tujuan);
-                                agunan.executeUpdate();
-                            }
-                        }
-                        insertTransaksiPinjaman(c,anggota,pinjaman,nilai,tujuan);
+            try {
+                int anggota = getIdAnggota(c, noAnggota);
+                String nomor = buatNoPinjaman(c);
+                int pinjaman = insertPinjaman(c, nomor, anggota, jumlah, bulan, tarif, akad.angsuran(), tujuan);
+                if (wajib) {
+                    try (PreparedStatement agunan = c.prepareStatement("""
+                            INSERT INTO agunan (id_pinjaman, jenis_agunan, tanggal, deskripsi)
+                            VALUES (?, ?, CURDATE(), ?)
+                            """)) {
+                        agunan.setInt(1, pinjaman);
+                        agunan.setString(2, jaminan);
+                        agunan.setString(3, tujuan);
+                        agunan.executeUpdate();
                     }
-                    u.setString(1,nilai==null?"Ditolak":"Aktif");
-                    u.setObject(2,pinjaman);
-                    u.setInt(3,id);
-                    u.executeUpdate();
                 }
+                insertTransaksiPinjaman(c, anggota, pinjaman, jumlah, tujuan);
                 c.commit();
-            } catch(SQLException | RuntimeException ex) {
+                return nomor;
+            } catch (SQLException | RuntimeException ex) {
                 c.rollback();
                 throw ex;
             }
         }
     }
 
+    // Pengajuan versi lama hanya ditampilkan sebagai riwayat, tanpa pencairan otomatis.
     public List<PinjamanRow> searchByAnggota(String noAnggota, String keyword) throws SQLException {
         String sql = """
                 SELECT p.no_pinjaman, a.no_anggota, a.nama, p.tanggal_pinjaman,
@@ -173,7 +126,7 @@ public class PinjamanDAO {
     }
 
     private int getIdAnggota(Connection connection, String noAnggota) throws SQLException {
-        String sql = "SELECT id_anggota FROM anggota WHERE no_anggota = ? AND status = 'Aktif' LIMIT 1";
+        String sql = "SELECT id_anggota FROM anggota WHERE no_anggota = ? AND status = 'Aktif' LIMIT 1 FOR UPDATE";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, noAnggota);
             try (ResultSet result = statement.executeQuery()) {

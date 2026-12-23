@@ -63,15 +63,18 @@ public class Uji {
         for(String teks:new String[]{"-200","12.34.56","1,2300"})
             cek(view.PengaturanSistem.nominalTransaksi(teks).signum()==0);
         String no=p.getAnggotaAktif().getFirst().noAnggota();
-        p.ajukan(no,rp("15000000"),36,rp("18"),"uji","BPKB");
-        p.putuskan(p.menunggu().getLast().id(),null);
-        cek(p.searchByAnggota(no,"Ditolak").size()==1);
+        try { p.simpan(no,rp("10000000"),36,"uji",""); throw new AssertionError(); }
+        catch (IllegalArgumentException ok) {}
+        cek(angka("SELECT COUNT(*) FROM pinjaman").signum()==0);
         cek(t.search("- Semua -",null,"").rows().size()==lama.size());
-        p.ajukan(no,rp("15000000"),36,rp("18"),"uji","BPKB");
-        p.putuskan(p.menunggu().getLast().id(),rp("12000000"));
+        String nomor=p.simpan(no,rp("12000000"),36,"uji","BPKB");
         int id=angka("SELECT MAX(id_pinjaman) FROM pinjaman").intValueExact();
         var rincian=p.searchByAnggota(no,"").getLast();
-        cek(rincian.diajukan().intValueExact()==15000000 && rincian.jumlah().intValueExact()==12000000);
+        cek(rincian.nomor().equals(nomor) && "Aktif".equals(rincian.status()));
+        cek(rincian.diajukan()==null && rincian.jumlah().intValueExact()==12000000);
+        cek(angka("SELECT COUNT(*) FROM pengajuan_tenor").signum()==0);
+        cek(t.search("Pinjaman",null,no).rows().size()==1);
+        cek(t.search("Pinjaman",null,no).totalKredit().intValueExact()==12000000);
         var a=new AngsuranDAO();
         cek(a.getPinjamanInfo(id).sisaPinjaman().compareTo(rp("14160000"))==0);
         try{a.insertAngsuran(id,1,new java.util.Date(),rp("14160001"),"uji");throw new AssertionError();}catch(SQLException ok){}
@@ -94,7 +97,7 @@ public class Uji {
         cek(pembayaran.getLast().keterangan().equals("Pembayaran terakhir berhasil (ke-36) - uji"));
         cek(AngsuranDAO.labelPembayaran(60).equals("Pembayaran keenam puluh"));
         cek(angka("SELECT COUNT(*) FROM pinjaman WHERE id_pinjaman="+id+" AND status='Lunas'").intValue()==1);
-        System.out.println("approval, rejection, overpayment, 36x, lunas OK");
+        System.out.println("direct disbursement, collateral, overpayment, 36x, lunas OK");
         var now=java.time.LocalDate.now();
         var d=Date.valueOf(now);
         cek(t.search("Angsuran",d,no,now.getMonthValue(),now.getYear()).rows().size()>=36);
@@ -144,8 +147,8 @@ public class Uji {
         } catch(SQLException ex) { cek(ex.getMessage().contains("riwayat")); }
         long ref=angka("SELECT MAX(id_transaksi) FROM transaksi WHERE jenis_transaksi='Angsuran'").longValueExact();
         cek(!t.delete(ref));
-        p.ajukan(no,rp("1200000"),12,rp("6"),"parsial",null);
-        p.putuskan(p.menunggu().getLast().id(),rp("1200000"));
+        p.simpan(no,rp("1200000"),12,"parsial",null);
+        cek(angka("SELECT COUNT(*) FROM agunan").intValueExact()==1);
         int baru=angka("SELECT MAX(id_pinjaman) FROM pinjaman").intValueExact();
         int anggota=a.getPinjamanInfo(baru).idAnggota();
         cek(a.getAngsuranBerikutnya(baru)==1);
@@ -186,6 +189,19 @@ public class Uji {
         cek(shu.proses(tahun-1,false).hasil().equals(arsip.hasil()));
         cek(net.sf.jasperreports.engine.JasperExportManager.exportReportToPdf(LaporanSHU.buat(arsip.hasil(),true)).length>0);
         System.out.println("SHU estimasi, draf tanpa alokasi, arsip dilindungi, PDF lama OK");
+        // Data lama dan kegagalan pencairan buatan hanya pada database demo sementara.
+        try(var c=Koneksi.getConnection();var stmt=c.createStatement()){
+            stmt.executeUpdate("INSERT INTO pengajuan_tenor(id_anggota,nominal,tenor,tarif) VALUES ("+anggota+",800000,12,6)");
+            stmt.executeUpdate("CREATE TRIGGER uji_gagal BEFORE INSERT ON transaksi FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='uji batal cair'");
+        }
+        cek(p.searchByAnggota(no,"Pengajuan").size()==1);
+        try {p.simpan(no,rp("10000000"),12,"uji gagal","BPKB");throw new AssertionError();}
+        catch(SQLException ex){cek(ex.getMessage().contains("uji batal cair"));}
+        cek(angka("SELECT COUNT(*) FROM pinjaman").intValueExact()==2);
+        cek(angka("SELECT COUNT(*) FROM agunan").intValueExact()==1);
+        cek(angka("SELECT COUNT(*) FROM pengajuan_tenor WHERE keputusan='Pengajuan' AND id_pinjaman IS NULL").intValueExact()==1);
+        cek(t.search("Pinjaman",null,no).rows().size()==2);
+        System.out.println("Arsip tetap, rollback pinjaman dan agunan OK");
         System.out.println("DONE");
     }
 }

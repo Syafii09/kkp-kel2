@@ -40,21 +40,8 @@ public class UjiForm {
             var pane=cari(d,JOptionPane.class,null);
             if(pane==null)continue;
             dialog.add(d.getTitle());
-            switch(d.getTitle()){
-                case "Keputusan pinjaman" -> {
-                    pane.setInputValue(pane.getSelectionValues()[0]);
-                    pane.setValue(JOptionPane.OK_OPTION);
-                }
-                case "Keputusan" -> {
-                    cari(d,JTextField.class,null).setText("12.000.000");
-                    pane.setValue("Setujui");
-                }
-                case "Konfirmasi" -> pane.setValue(JOptionPane.YES_OPTION);
-                default -> {
-                    System.out.println("Form: "+pane.getMessage());
-                    pane.setValue(JOptionPane.OK_OPTION);
-                }
-            }
+            System.out.println("Form: "+pane.getMessage());
+            pane.setValue(JOptionPane.OK_OPTION);
         }
     }
     static void isi(String nama,String teks){((JTextField)field(panel,nama)).setText(teks);}
@@ -77,23 +64,21 @@ public class UjiForm {
         });
         EventQueue.invokeAndWait(()->{
             anggota.hidePopup();
-            isi("tfJumlahPinjaman","15.000.000");
+            isi("tfJumlahPinjaman","12.000.000");
             ((JComboBox<?>)field(panel,"cmbTenor")).setSelectedIndex(3);
             ((JComboBox<?>)field(panel,"cmbJaminan")).setSelectedIndex(1);
             isi("tfStatusPinjaman","Modal usaha");
             ((JButton)field(panel,"btnSimpanPinjaman")).doClick();
         });
         EventQueue.invokeAndWait(()->{
-            System.out.println("Setelah Ajukan: "+tabel.getRowCount()+" baris");
-            cek(tabel.getRowCount()==1 && "Pengajuan".equals(tabel.getValueAt(0,7)));
-            cari(panel,JButton.class,"Daftar pengajuan").doClick();
+            System.out.println("Setelah Simpan: "+tabel.getRowCount()+" baris, "+tabel.getValueAt(0,6));
+            cek(tabel.getRowCount()==1 && "Aktif".equals(tabel.getValueAt(0,6)));
+            cek(tabel.getValueAt(0,3).toString().contains("12.000.000"));
+            cek(cari(panel,JButton.class,"Daftar pengajuan")==null);
+            cek(((JButton)field(panel,"btnSimpanPinjaman")).getText().equals("Simpan"));
+            cek(dialog.size()==1);
         });
-        EventQueue.invokeAndWait(()->{
-            System.out.println("Setelah Setujui: "+tabel.getRowCount()+" baris");
-            cek(tabel.getRowCount()==1 && "Aktif".equals(tabel.getValueAt(0,7)));
-            cek(tabel.getValueAt(0,4).toString().contains("12.000.000"));
-        });
-        cek(new PinjamanDAO().menunggu().isEmpty());
+        cek(new TransaksiDAO().search("Pinjaman",null,"").rows().size()==1);
         cek(new TransaksiDAO().search("Pinjaman",null,"").totalKredit().compareTo(new BigDecimal("12000000"))==0);
         EventQueue.invokeAndWait(()->{
             var a = new Angsuran();

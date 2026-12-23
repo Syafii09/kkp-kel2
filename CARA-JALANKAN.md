@@ -14,8 +14,8 @@ Setoran baru hanya menerima Simpanan Pokok dan Simpanan Wajib. Riwayat dari jeni
    ```
 
 2. Jalankan `.\Demo.ps1`. Masuk dengan **Admin Uji** dan sandi **lokal-uji**.
-3. Buka Pinjaman. Pilih Anggota Contoh, isi 15000000, pilih 3 tahun dan BPKB Motor. Tekan Ajukan. Tutup pesan sukses dan pastikan tabel menampilkan satu baris Pengajuan. Kas baru keluar setelah disetujui.
-4. Buka Daftar pengajuan, setujui 12000000. Periksa angka sebelum mengonfirmasi pencairan. Baris tadi akan berstatus Aktif. Jaminan otomatis dicatat mulai pencairan Rp10.000.000. Pengajuan yang ditolak tidak mencatat arus kas.
+3. Buka Pinjaman. Pilih Anggota Contoh, isi 12000000, pilih 3 tahun dan BPKB Motor. Periksa nominal, bunga, dan angsuran sebelum menekan Simpan. Jaminan wajib mulai Rp10.000.000.
+4. Klik Simpan satu kali. Pinjaman langsung Aktif dan pencairan tercatat sebagai kredit di Transaksi. Pengajuan versi lama yang belum cair tetap sebagai arsip dan tidak dicairkan otomatis.
 5. Buka Angsuran. Dengan bunga total 18%, kewajiban menjadi Rp14.160.000. Bayar Rp393.333,33. Sisa kewajiban Rp13.766.666,67. Selisih pembulatan masuk pembayaran terakhir.
 6. Di Transaksi, cari anggota dan pilih bulan serta tahun. Kosongkan tanggal jika ingin melihat sebulan penuh. Geser tabel ke kanan untuk melihat bunga akad, angsuran bulanan, saldo setoran, sisa kewajiban saat itu, dan bunga masuk.
 7. Gunakan Catat biaya / pendapatan untuk biaya atau pendapatan lain. Di SHU pilih tahun buku dan Estimasi dari transaksi. Bunga diterima secara proporsional ditambah pendapatan lain dan dikurangi biaya menghasilkan estimasi sebelum pajak.
@@ -34,7 +34,7 @@ Biaya operasional dan Pendapatan tambahan menjelaskan transaksi SHU. Periksa ref
 
 ## Uji SHU
 
-1. Di sesi demo baru, ajukan Rp15.000.000 dengan tenor 3 tahun dan jaminan. Setujui Rp12.000.000. Bayar 2 angsuran dengan nominal bawaan pada tahun yang sama. Jika tidak ada transaksi lain, bunga diterima Rp120.000.
+1. Di sesi demo baru, simpan pinjaman Rp12.000.000 dengan tenor 3 tahun dan jaminan. Bayar 2 angsuran dengan nominal bawaan pada tahun yang sama. Jika tidak ada transaksi lain, bunga diterima Rp120.000.
 2. Buka SHU dan pilih tahun pembayaran. Cek estimasi sebelum pajak. Bunga diterima ditambah pendapatan lain dan dikurangi biaya operasional. Simpanan dan pengembalian pokok tidak masuk pendapatan.
 3. Tabel menampilkan ID, nama, pokok, wajib dan total simpanan kumulatif sampai akhir tahun terpilih. Gunakan Estimasi dari transaksi untuk melihat hasil usaha sebelum pajak.
 4. Simpan Hasil menyimpan draf simpanan tanpa membagikan dana. Bila tahun tersebut sudah memiliki pembagian lama, tabel dan laporan menampilkan arsip dan tombol simpan dinonaktifkan.

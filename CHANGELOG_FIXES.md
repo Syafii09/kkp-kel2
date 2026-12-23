@@ -1,4 +1,18 @@
 # Catatan perbaikan versi Sabil
+### Fix #10 — Pinjaman langsung aktif saat disimpan
+
+| Aspek | Keterangan |
+|---|---|
+| Tanggal | 2026-12-23 |
+| File | PinjamanDAO.java, ManajemenPinjaman.java dan .form, Uji.java, UjiForm.java, CARA-JALANKAN.md |
+| Masalah | Admin perlu membuka daftar pengajuan dan memasukkan kembali nominal pencairan. |
+| Akar | Alur dua tahap pada Fix #4 sudah tidak diperlukan untuk pinjaman baru. |
+| Fix | Simpan pinjaman aktif, agunan bila wajib dan transaksi kredit dalam satu transaksi database. Data pengajuan lama tetap sebagai arsip. |
+| Verifikasi | Uji Swing 1 klik Simpan menghasilkan 1 pinjaman aktif Rp12.000.000 dan 1 transaksi kredit. Uji 36 angsuran sampai lunas, batas jaminan Rp10 juta, dan 6 PDF lolos. Kegagalan pencatatan kas buatan tidak menambah pinjaman atau agunan. Satu pengajuan lama tetap belum cair. |
+| Pelajaran | Uji dampak ke kas dan jaminan saat penyimpanan berhasil maupun gagal. |
+| Log Keyword | Simpan pinjaman langsung aktif pencairan pengajuan_tenor |
+| Deploy | Demo lokal. Tanpa migrasi atau perubahan database operasional. |
+
 ### Fix #9 — Logo dashboard gepeng dan huruf kecil pada tangkapan layar
 
 | Aspek | Keterangan |
